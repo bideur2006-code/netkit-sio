@@ -1,40 +1,110 @@
-# NetKit SIO
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/banniere-sombre.svg">
+    <img src="assets/readme/banniere-clair.svg" alt="NetKit SIO, le kit réseau et système du labo SIO" width="100%">
+  </picture>
+</p>
 
-Le kit réseau et système du labo SIO : adressage IPv4/IPv6, pare-feu nftables, Proxmox, VPN, glossaires Linux, PowerShell et Cisco.
+<p align="center">
+  <strong>Les outils et aide-mémoire d'un labo réseau de BTS SIO, au même endroit.</strong><br>
+  Calculer un sous-réseau, retrouver une MAC dans une IPv6, écrire un pare-feu nftables, relier Proxmox VE à un PBS,<br>
+  monter un VPN IPsec, ou juste retrouver <em>la</em> commande Linux, PowerShell ou Cisco qu'on a oubliée.
+</p>
 
-> **Projet vibe codé.** Je ne suis pas développeur : NetKit SIO a été entièrement écrit par [Claude Code](https://claude.com/claude-code), l'assistant de programmation d'Anthropic, à partir de mes demandes en langage naturel. J'ai décrit ce que je voulais, testé et corrigé au fil de l'eau ; le code lui-même vient de l'IA. Vérifie les commandes avant de les lancer sur une vraie machine, et n'hésite pas à ouvrir une issue si quelque chose est faux.
+<p align="center">
+  <a href="LICENSE"><img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-1f5fbf?style=flat-square"></a>
+  <img alt="HTML, CSS et JavaScript sans dépendance" src="https://img.shields.io/badge/HTML%20%C2%B7%20CSS%20%C2%B7%20JS-sans%20d%C3%A9pendance-25803f?style=flat-square">
+  <img alt="24 outils" src="https://img.shields.io/badge/outils-24-6a3fc7?style=flat-square">
+  <img alt="Vibe codé avec Claude Code" src="https://img.shields.io/badge/vibe%20cod%C3%A9%20avec-Claude%20Code-b8357f?style=flat-square">
+  <img alt="BTS SIO" src="https://img.shields.io/badge/BTS-SIO-a07800?style=flat-square">
+</p>
 
-## Organisation
+> [!NOTE]
+> **Projet vibe codé.** Je ne suis pas développeur : NetKit SIO a été entièrement écrit par [Claude Code](https://claude.com/claude-code), l'assistant de programmation d'Anthropic, à partir de mes demandes en langage naturel. J'ai décrit ce que je voulais, testé dans mon labo et fait corriger au fil de l'eau ; le code lui-même vient de l'IA.
+> Vérifie les commandes avant de les lancer sur une vraie machine, et ouvre une issue si quelque chose est faux.
+
+---
+
+## Ce qu'il y a dedans
+
+Chaque rubrique a la couleur d'un câble, comme dans une baie de brassage : on sait toujours où on est.
+
+| | Rubrique | Outils |
+|:-:|---|---|
+| <img src="https://img.shields.io/badge/-%20%20%20-1f5fbf?style=flat-square" alt="" height="14"> | **IPv4** | Calculateur de sous-réseau : réseau, broadcast, plage d'hôtes, masque en binaire, type d'adresse |
+| <img src="https://img.shields.io/badge/-%20%20%20-6a3fc7?style=flat-square" alt="" height="14"> | **IPv6** | EUI-64 (MAC ↔ IPv6) · Anonymisation (stable-privacy, adresses temporaires) · Analyse d'adresse · Quel gestionnaire réseau ? |
+| <img src="https://img.shields.io/badge/-%20%20%20-c4302f?style=flat-square" alt="" height="14"> | **Filtrage** | Tables, chaînes et hooks nftables · Générateur de `/etc/nftables.conf` · ICMPv6 indispensable (RFC 4890) · Aide-mémoire `nft` |
+| <img src="https://img.shields.io/badge/-%20%20%20-0f7f7b?style=flat-square" alt="" height="14"> | **Dashboard** | Voisins IPv6 : un tableau de bord dans le terminal qui dessine les machines du lien |
+| <img src="https://img.shields.io/badge/-%20%20%20-5f6b77?style=flat-square" alt="" height="14"> | **Glossaire** | Linux, PowerShell et Cisco IOS : « à retenir absolument » et « commandes utiles », avec recherche et bouton Copier |
+| <img src="https://img.shields.io/badge/-%20%20%20-b8357f?style=flat-square" alt="" height="14"> | **VPN** | IPsec pfSense (Remote Gateway) · FortiGate (Policy & Routing), avec schémas |
+| <img src="https://img.shields.io/badge/-%20%20%20-25803f?style=flat-square" alt="" height="14"> | **Services** | Nextcloud : changer l'IP du serveur LDAP sans tout casser |
+| <img src="https://img.shields.io/badge/-%20%20%20-a07800?style=flat-square" alt="" height="14"> | **Proxmox** | Ajouter un stockage PBS · Un utilisateur par entreprise (namespaces, droits) · Prune, GC, Verify et Sync |
+
+Et en bas de l'accueil, des **prompts prêts à copier** pour faire ajouter un outil par une IA en respectant la structure du projet.
+
+## Aperçu
+
+Les notions qui se comprennent mieux en image ont leur schéma, lisible en thème clair comme en sombre :
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/schema-vpn-sombre.svg">
+    <img src="assets/readme/schema-vpn-clair.svg" alt="Schéma : deux sites reliés par un tunnel IPsec entre leurs WAN ; chaque pfSense met le WAN de l'autre dans Remote Gateway" width="100%">
+  </picture>
+  <br><sub>Rubrique VPN : ce que chaque pfSense met dans <em>Remote Gateway</em>.</sub>
+</p>
+
+## Pourquoi c'est pratique
+
+- **Tout se relie.** Chaque outil se termine par un bloc *Voir aussi* : le générateur nftables renvoie vers *ICMPv6 indispensable*, le stockage PBS vers la page des droits par entreprise, etc.
+- **Une recherche pour tout** (touche <kbd>/</kbd>) : un outil, un titre de section, une commande, ou un message d'erreur comme `403 Forbidden`.
+- **Des exemples déjà remplis.** Chaque outil s'ouvre sur un cas réaliste ; il suffit de remplacer les valeurs.
+- **Rien ne part sur Internet.** Les calculs se font dans le navigateur, sans compte ni traceur.
+- **Thème clair et sombre**, utilisable sur téléphone.
+- **Que des données fictives.** Adresses de documentation, noms génériques, captures floutées : rien d'un vrai réseau.
+
+## Comment ça marche
+
+Pas de framework, pas de compilation, pas de script à lancer. L'accueil **découvre tout seul** les rubriques en lisant les dossiers que le serveur web liste :
+
+```mermaid
+flowchart LR
+    A["index.html"] -->|lit la liste de| B["rubriques/"]
+    B --> C["ipv4/ · ipv6/ · proxmox/ …"]
+    C -->|_rubrique.json| D["une tuile de rubrique"]
+    C -->|"page.html + netkit-meta"| E["une tuile d'outil<br>+ entrées de recherche"]
+```
+
+Résultat : on ajoute une page, on fait `git pull` sur le serveur, elle apparaît. Dans le menu comme dans la recherche.
 
 ```
 netkit-sio/
-├── index.html                 accueil : tuiles des rubriques, écran de chaque rubrique, recherche
+├── index.html                 accueil, écrans de rubrique, recherche
 ├── assets/
-│   ├── netkit.css             charte graphique (couleurs, polices, composants)
-│   ├── netkit.js              code commun : barre du haut, recherche, découverte des rubriques, outils
-│   ├── glossaire-data.js      commandes des glossaires (Linux, PowerShell, Cisco)
-│   └── img/                   captures d'écran (données fictives ou floutées)
+│   ├── netkit.css             charte graphique
+│   ├── netkit.js              code commun : barre, recherche, découverte, outils
+│   ├── glossaire-data.js      commandes Linux, PowerShell et Cisco
+│   └── img/                   captures (fictives ou floutées)
 └── rubriques/
     ├── ipv4/
-    │   ├── _rubrique.json     nom, couleur, description et ordre de la rubrique
+    │   ├── _rubrique.json     nom, couleur, description, ordre
     │   └── sous-reseau.html   une page par notion
-    ├── ipv6/  filtrage/  dashboard/  glossaire/  vpn/  services/  proxmox/  prompts/
+    └── ipv6/  filtrage/  dashboard/  glossaire/  vpn/  services/  proxmox/  prompts/
 ```
 
-Les rubriques sont dans `rubriques/` et pas à la racine : un serveur web ne peut pas lister un dossier qui contient un `index.html`, il renvoie la page d'accueil à la place.
+> [!IMPORTANT]
+> Les rubriques sont dans `rubriques/` et pas à la racine : un serveur web ne liste pas un dossier qui contient un `index.html`. Et en double-cliquant sur `index.html`, les pages s'ouvrent mais le menu reste vide, car le navigateur interdit à une page locale de lire un dossier.
 
-## Détection automatique
+## Installation sur un serveur
 
-Rien à générer, aucun script à lancer. À l'ouverture, l'accueil lit la liste des dossiers de `rubriques/` fournie par le serveur web, puis :
+```bash
+git clone https://github.com/bideur2006-code/netkit-sio.git /var/www/netkit-sio
+```
 
-- chaque dossier qui contient un `_rubrique.json` devient une rubrique ;
-- chaque `.html` de ce dossier qui contient un bloc `<script type="application/json" id="netkit-meta">` devient une page.
+Il faut seulement que le serveur web **liste le dossier `rubriques/`** (autoindex). Mise à jour : `cd /var/www/netkit-sio && git pull`.
 
-Après un `git pull` sur le serveur, une nouvelle rubrique ou une nouvelle page apparaît toute seule, dans le menu comme dans la recherche.
-
-**Condition** : le serveur web doit lister le contenu des dossiers (autoindex). En double-cliquant sur `index.html`, les pages s'ouvrent mais le menu reste vide : le navigateur interdit à une page locale de lire un dossier.
-
-### nginx
+<details>
+<summary><strong>nginx</strong></summary>
 
 ```nginx
 server {
@@ -51,8 +121,10 @@ server {
     }
 }
 ```
+</details>
 
-### Apache
+<details>
+<summary><strong>Apache</strong></summary>
 
 ```apache
 <Directory /var/www/netkit-sio/rubriques>
@@ -62,17 +134,15 @@ server {
     Require all denied
 </DirectoryMatch>
 ```
+</details>
 
-### Mise à jour sur le serveur
+## Contribuer
 
-```
-cd /var/www/netkit-sio && git pull
-```
+<details>
+<summary><strong>Ajouter une page</strong></summary>
 
-## Ajouter une page
-
-1. Copier une page existante de la même rubrique, par exemple `rubriques/proxmox/pbs-taches.html`, sous le nom de la notion : minuscules, tirets, sans accent (`rubriques/proxmox/haute-disponibilite.html`).
-2. Modifier le bloc `netkit-meta` en haut du fichier :
+1. Copier une page de la même rubrique sous le nom de la notion : minuscules, tirets, sans accent (`rubriques/proxmox/haute-disponibilite.html`).
+2. Modifier son bloc `netkit-meta` :
 
 ```json
 {
@@ -90,15 +160,17 @@ cd /var/www/netkit-sio && git pull
 |---|---|
 | `label` | titre de la page et de sa tuile |
 | `glyph` | 2 à 5 caractères affichés en grand sur la tuile |
-| `desc`, `sample` | description et exemple d'une ligne sur la tuile |
+| `desc`, `sample` | description et exemple d'une ligne |
 | `sub` | sous-catégorie (facultatif) |
 | `ordre` | position dans la rubrique (10, 20, 30…) |
-| `see` | bloc « Voir aussi » en bas de la page : `[["rubrique/page", "pourquoi"]]` |
+| `see` | bloc *Voir aussi* : `[["rubrique/page", "pourquoi"]]` |
 
-3. Remplacer le contenu de `<section class="view">` dans `<main>`. Garder `data-page="rubrique/nom-du-fichier"` sur `<body>`.
-4. `git push`, puis `git pull` sur le serveur. La page apparaît.
+3. Remplacer le contenu de `<section class="view">` et garder `data-page="rubrique/nom-du-fichier"` sur `<body>`.
+4. `git push`. C'est tout.
+</details>
 
-## Ajouter une rubrique
+<details>
+<summary><strong>Ajouter une rubrique</strong></summary>
 
 Créer `rubriques/<id>/_rubrique.json` :
 
@@ -112,12 +184,19 @@ Créer `rubriques/<id>/_rubrique.json` :
 }
 ```
 
-`color` : bleu, violet, rouge, sarcelle, gris, rose, vert ou jaune (couleur de câble de la rubrique). `ordre` : position sur l'accueil ; garder la rubrique `prompts` en dernier. Facultatif : `"review": "À revoir"` (tuile orange), `"bottom": true` (rangée du bas).
+`color` : `bleu`, `violet`, `rouge`, `sarcelle`, `gris`, `rose`, `vert` ou `jaune`. Garder `prompts` en dernier.
+Facultatif : `"review": "À revoir"` (tuile orange), `"bottom": true` (rangée du bas).
+</details>
 
-## Règle des exemples
+<details>
+<summary><strong>Règle des exemples fictifs</strong></summary>
 
-Toujours des données fictives : `192.168.50.0/24`, `172.16.150.0/24`, plages de documentation `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`, IPv6 `2001:db8::/32` ou `fd12:3456:789a::/48`, noms `pve-01`, `pbs-01`, `poste-labo-01`, `exemple.local`. Jamais une vraie adresse, un vrai nom de machine, un compte, un mot de passe ou une empreinte de certificat. Flouter les captures qui en montrent.
+Toujours : `192.168.50.0/24`, `172.16.150.0/24`, plages de documentation `192.0.2.0/24` · `198.51.100.0/24` · `203.0.113.0/24`, IPv6 `2001:db8::/32` ou `fd12:3456:789a::/48`, noms `pve-01`, `pbs-01`, `poste-labo-01`, `exemple.local`.
+Jamais une vraie adresse, un vrai nom de machine, un compte, un mot de passe ou une empreinte de certificat. Flouter les captures qui en montrent.
+</details>
 
 ## Licence
 
-Code et contenu sous [licence MIT](LICENSE) : tu peux les utiliser, les modifier et les redistribuer librement, en gardant la mention de copyright.
+[MIT](LICENSE) : utilise, modifie et redistribue librement, en gardant la mention de copyright.
+
+<p align="center"><sub>Fait pour le labo SIO · vibe codé avec <a href="https://claude.com/claude-code">Claude Code</a></sub></p>
