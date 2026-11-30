@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prune, GC, Verify et Sync · NetKit SIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../assets/netkit.css">
+<script type="application/json" id="netkit-meta">
+{
+ "label": "Prune, GC, Verify et Sync",
+ "glyph": "GC",
+ "desc": "Les quatre tâches d'un datastore PBS : à quoi elles servent, dans quel ordre, et les réglages conseillés.",
+ "sample": "Prune → GC → Verify → Sync",
+ "sub": "Proxmox Backup Server",
+ "ordre": 30,
+ "see": [
+  [
+   "proxmox/multi-entreprise",
+   "Ranger les sauvegardes par entreprise avec des namespaces."
+  ],
+  [
+   "proxmox/pve-stockage-pbs",
+   "Brancher Proxmox VE sur le PBS."
+  ]
+ ]
+}
+</script>
+</head>
+<body data-root="../../" data-page="proxmox/pbs-taches">
+<div class="appbar"><div class="appbar-in">
+  <a class="back" id="backBtn" href="#accueil" hidden>← Retour</a>
+  <a class="brand" href="../../index.html" aria-label="NetKit SIO, accueil"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:var(--accent)"/><path d="M9.5 22.5V9.5L22.5 22.5V9.5" fill="none" style="stroke:var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><g style="fill:var(--accent-ink)"><circle cx="9.5" cy="22.5" r="3.1"/><circle cx="9.5" cy="9.5" r="3.1"/><circle cx="22.5" cy="22.5" r="3.1"/><circle cx="22.5" cy="9.5" r="3.1"/></g><g style="fill:var(--accent)"><circle cx="9.5" cy="22.5" r="1.2"/><circle cx="9.5" cy="9.5" r="1.2"/><circle cx="22.5" cy="22.5" r="1.2"/><circle cx="22.5" cy="9.5" r="1.2"/></g></svg><span>NetKit <b>SIO</b></span></a>
+  <nav class="crumbs" id="crumbs" aria-label="Fil d'Ariane"></nav>
+  <div class="gsearch" role="search">
+    <span class="ic" aria-hidden="true">⌕</span>
+    <input type="search" id="gsearch" placeholder="Rechercher…  ( / )" aria-label="Rechercher dans NetKit SIO" autocomplete="off" spellcheck="false">
+    <div class="gres" id="gres" hidden></div>
+  </div>
+</div></div>
+
+<main class="wrap">
+
+<section class="view" data-view="proxmox/pbs-taches">
+  <header>
+    <span class="eyebrow">Proxmox · Proxmox Backup Server</span>
+    <h1>Prune, GC, Verify et Sync</h1>
+    <p class="lede">Les onglets d'un datastore PBS (Datastore → nom du datastore). Chacun planifie une tâche automatique : nettoyer, libérer l'espace, vérifier, copier ailleurs.</p>
+  </header>
+
+  <div class="tablewrap"><table class="modes plain">
+    <thead><tr><th>Onglet</th><th>Rôle</th><th>Sans lui</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Prune</strong></td><td>Supprime les vieilles sauvegardes selon la règle de conservation (ex. garder 7 jours, 4 semaines, 6 mois).</td><td>Les sauvegardes s'accumulent jusqu'à remplir le disque.</td></tr>
+      <tr class="target"><td><strong>GC</strong> (Garbage Collection)</td><td>Libère réellement l'espace des morceaux (chunks) qui ne servent plus à aucune sauvegarde.</td><td>Prune efface les sauvegardes, mais l'espace disque n'est pas rendu.</td></tr>
+      <tr><td><strong>Verify</strong></td><td>Relit tous les morceaux et recompare leur empreinte : détecte un disque qui s'abîme ou une corruption silencieuse.</td><td>Une sauvegarde abîmée n'est découverte qu'au moment de restaurer.</td></tr>
+      <tr><td><strong>Sync</strong></td><td>Copie les sauvegardes vers ou depuis un autre PBS (Remote).</td><td>Une seule copie : si le serveur meurt ou est chiffré par un ransomware, tout est perdu.</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="tools">
+    <div class="panel">
+      <div class="panel-head"><span class="eyebrow">Verify Jobs</span><h2>Vérifier que les sauvegardes sont intactes</h2>
+        <p>PBS découpe chaque sauvegarde en morceaux, chacun avec une empreinte SHA-256. Un verify job relit les morceaux depuis les disques et compare. Une sauvegarde abîmée est marquée <code>failed</code>.</p></div>
+      <dl class="kv">
+        <div><dt>Fréquence</dt><dd>une fois par semaine<span class="sub">La nuit, en dehors des sauvegardes : la tâche lit beaucoup sur les disques.</span></dd></div>
+        <div><dt>Skip verified</dt><dd>coché<span class="sub">Ne revérifie pas ce qui vient de l'être : la tâche reste courte.</span></dd></div>
+        <div><dt>Re-verify after</dt><dd>30 jours<span class="sub">Une sauvegarde déjà vérifiée est revérifiée au bout de ce délai.</span></dd></div>
+      </dl>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><span class="eyebrow">Sync Jobs</span><h2>Avoir une deuxième copie ailleurs</h2>
+        <p>Il faut d'abord déclarer l'autre PBS dans Configuration → Remotes (adresse, utilisateur, empreinte : voir <a href="../proxmox/pve-stockage-pbs.html" style="color:var(--accent)">Ajouter un stockage PBS</a> pour la récupérer). Seuls les morceaux manquants sont transférés : après la première copie, c'est rapide.</p></div>
+      <dl class="kv">
+        <div><dt>Direction Pull</dt><dd>ce PBS va chercher<span class="sub">Cas classique : le PBS de secours tire les sauvegardes du PBS principal. Le principal n'a aucun accès en écriture sur le secours, ce qui protège mieux d'un ransomware.</span></dd></div>
+        <div><dt>Direction Push</dt><dd>ce PBS envoie<span class="sub">Quand le PBS distant ne peut pas joindre celui-ci (NAT, pare-feu).</span></dd></div>
+        <div><dt>Local Store</dt><dd>datastore de ce PBS</dd></div>
+        <div><dt>Remote Store</dt><dd>datastore d'en face</dd></div>
+      </dl>
+      <p class="note">Un seul PBS et un seul disque : pas de sync job possible, laisse l'onglet vide.</p>
+    </div>
+  </div>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Planning type</span><h2>Dans quel ordre</h2></div>
+    <div class="steps">
+      <div class="step"><span class="n">01</span><div class="body"><span class="t"><strong>Sauvegardes</strong> depuis Proxmox VE, la nuit (ex. 01:00).</span></div></div>
+      <div class="step"><span class="n">02</span><div class="body"><span class="t"><strong>Prune</strong> chaque jour après les sauvegardes (ex. 05:00).</span></div></div>
+      <div class="step"><span class="n">03</span><div class="body"><span class="t"><strong>GC</strong> après le Prune (ex. 06:00). PBS garde les morceaux au moins 24 h 5 min après leur dernière utilisation : l'espace d'un Prune n'est libéré qu'au GC du lendemain.</span></div></div>
+      <div class="step"><span class="n">04</span><div class="body"><span class="t"><strong>Verify</strong> une fois par semaine (ex. dimanche 03:00).</span></div></div>
+      <div class="step"><span class="n">05</span><div class="body"><span class="t"><strong>Sync</strong> après les sauvegardes, si un deuxième PBS existe.</span></div></div>
+    </div>
+    <p class="callout">Prune sans GC ne rend pas d'espace disque. Planifie toujours les deux.</p>
+    <p class="note">Sources : <a href="https://pbs.proxmox.com/docs/maintenance.html" target="_blank" rel="noopener" style="color:var(--accent)">PBS : Maintenance (prune, GC, verify)</a> · <a href="https://pbs.proxmox.com/docs/managing-remotes.html" target="_blank" rel="noopener" style="color:var(--accent)">PBS : Remotes et sync jobs</a></p>
+  </section>
+</section>
+
+</main>
+<footer>NetKit SIO · le kit réseau et système du labo · vibe codé avec Claude Code · licence MIT. Les calculs se font dans ton navigateur : aucune donnée n'est envoyée.</footer>
+
+<script src="../../assets/glossaire-data.js"></script>
+<script src="../../assets/netkit.js"></script>
+</body>
+</html>

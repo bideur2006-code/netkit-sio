@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voisins IPv6 · NetKit SIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../assets/netkit.css">
+<script type="application/json" id="netkit-meta">
+{
+ "label": "Voisins IPv6",
+ "glyph": "ff02::1",
+ "desc": "Un script qui découvre toutes les machines IPv6 du lien et les dessine en schéma ASCII, adresses complètes, avec des filtres : manuelles ou fournies par le routeur.",
+ "sample": "./voisins6.sh ens18",
+ "sub": "TUI",
+ "ordre": 10,
+ "see": [
+  [
+   "ipv6/analyse",
+   "Décoder une adresse affichée dans le schéma."
+  ],
+  [
+   "filtrage/icmpv6",
+   "Comprendre les états NDP et pourquoi une machine disparaît."
+  ]
+ ]
+}
+</script>
+</head>
+<body data-root="../../" data-page="dashboard/voisins-ipv6">
+<div class="appbar"><div class="appbar-in">
+  <a class="back" id="backBtn" href="#accueil" hidden>← Retour</a>
+  <a class="brand" href="../../index.html" aria-label="NetKit SIO, accueil"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:var(--accent)"/><path d="M9.5 22.5V9.5L22.5 22.5V9.5" fill="none" style="stroke:var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><g style="fill:var(--accent-ink)"><circle cx="9.5" cy="22.5" r="3.1"/><circle cx="9.5" cy="9.5" r="3.1"/><circle cx="22.5" cy="22.5" r="3.1"/><circle cx="22.5" cy="9.5" r="3.1"/></g><g style="fill:var(--accent)"><circle cx="9.5" cy="22.5" r="1.2"/><circle cx="9.5" cy="9.5" r="1.2"/><circle cx="22.5" cy="22.5" r="1.2"/><circle cx="22.5" cy="9.5" r="1.2"/></g></svg><span>NetKit <b>SIO</b></span></a>
+  <nav class="crumbs" id="crumbs" aria-label="Fil d'Ariane"></nav>
+  <div class="gsearch" role="search">
+    <span class="ic" aria-hidden="true">⌕</span>
+    <input type="search" id="gsearch" placeholder="Rechercher…  ( / )" aria-label="Rechercher dans NetKit SIO" autocomplete="off" spellcheck="false">
+    <div class="gres" id="gres" hidden></div>
+  </div>
+</div></div>
+
+<main class="wrap">
+
+<section class="view" data-view="dashboard/voisins-ipv6">
+  <header>
+    <span class="eyebrow">Dashboard · TUI</span>
+    <h1>Voisins IPv6</h1>
+    <p class="lede">Un tableau de bord dans le terminal : il découvre toutes les machines IPv6 du lien, sans connaître leurs adresses, et les dessine sous forme de schéma qui se met à jour tout seul. Il ne modifie rien.</p>
+  </header>
+
+  <div class="field term">
+    <span class="code-label">Exemple d'affichage depuis la VM du poste 1 (le binôme s'annonce en mDNS ; les autres machines n'ont pas de nom enregistré)</span>
+    <div class="code"><pre><span class="t-b">Réseau IPv6 sur ens18</span> · 10:42:07 · rafraîchi toutes les 5 s
+Filtre : toutes les adresses    [m] manuelles   [r] annoncées par le routeur   [t] tout   [q] quitter
+
+┌─ CETTE MACHINE ─ poste-labo-01 ─ bc:24:11:12:34:56 (Proxmox) ──────────────────┐
+│  ADRESSE IPv6                             RÔLE              IDENTIFIANT        │
+│  fe80::be24:11ff:fe12:3456                lien local        EUI-64 (MAC)       │
+│  fd12:3456:789a:18::1                     statique          manuelle           │
+│  fd12:3456:789a:aa:be24:11ff:fe12:3456    annoncée (SLAAC)  EUI-64 (MAC)       │
+│  route par défaut : aucune                                                     │
+└──────┬─────────────────────────────────────────────────────────────────────────┘
+       │
+═══════╪══ lien ens18 · préfixe annoncé : fd12:3456:789a:aa::/64 ═════════════════
+       ║
+       ╠══ [1] <span class="t-m">ROUTEUR</span> · bc:24:11:ab:cd:01 · Proxmox · <span class="t-g">REACHABLE</span>
+       ║     fe80::e765:8c0:4ce5:b8a4                 lien local        opaque
+       ║     fd12:3456:789a:18::f0                    statique          manuelle
+       ║
+       ╠══ [2] <span class="t-b">poste-2.local</span> · bc:24:11:ab:cd:02 · Proxmox · <span class="t-y">STALE</span>
+       ║     fe80::be24:11ff:feab:cd02                lien local        EUI-64 (MAC)
+       ║     fd12:3456:789a:18::2                     statique          manuelle
+       ║     fd12:3456:789a:aa:be24:11ff:feab:cd02    annoncée (SLAAC)  EUI-64 (MAC)
+       ║
+       ╚══ [3] bc:24:11:ab:cd:03 · Proxmox · <span class="t-y">DELAY</span>
+             fe80::be24:11ff:feab:cd03                lien local        EUI-64 (MAC)
+             fd12:3456:789a:18::4                     statique          manuelle
+
+3 voisin(s) · toutes les adresses · découverte : ping ff02::1, puis cache de voisins (ip -6 neigh)</pre></div>
+  </div>
+
+  <div class="tools gen">
+    <div class="panel">
+      <div class="panel-head"><span class="eyebrow">Installer</span><h2>Lancer le tableau de bord</h2></div>
+      <div class="field">
+        <span class="code-label">1. Créer le fichier et y coller le script</span>
+        <div class="code"><button class="copy">Copier</button><pre>nano ~/voisins6.sh
+chmod +x ~/voisins6.sh</pre></div>
+      </div>
+      <div class="field">
+        <span class="code-label">2. Lancer</span>
+        <div class="code"><button class="copy">Copier</button><pre><span class="cm"># interface détectée seule, mise à jour toutes les 5 s, q pour quitter</span>
+~/voisins6.sh
+<span class="cm"># interface et intervalle choisis</span>
+~/voisins6.sh <span class="iface" title="Nom de ton interface réseau">eth0</span> 10
+<span class="cm"># un seul affichage (pour une capture ou un rapport)</span>
+~/voisins6.sh <span class="iface" title="Nom de ton interface réseau">eth0</span> --once
+<span class="cm"># filtre : seulement les adresses manuelles (statiques, ex. ::12)</span>
+~/voisins6.sh --manuel
+<span class="cm"># filtre : seulement les adresses du préfixe annoncé par le routeur (SLAAC)</span>
+~/voisins6.sh --routeur</pre></div>
+      <div class="field">
+        <span class="code-label">Touches pendant l'affichage</span>
+        <div class="tablewrap"><table class="modes plain">
+          <thead><tr><th>Touche</th><th>Effet</th></tr></thead>
+          <tbody>
+            <tr><td><code>m</code></td><td>Filtre « manuelles » : adresses à identifiant court tapé à la main (<code>::1</code>, <code>::f0</code>…)</td></tr>
+            <tr><td><code>r</code></td><td>Filtre « routeur » : adresses situées dans un préfixe reçu par annonce de routeur</td></tr>
+            <tr><td><code>t</code></td><td>Retour à toutes les adresses</td></tr>
+            <tr><td><code>q</code></td><td>Quitter</td></tr>
+          </tbody>
+        </table></div>
+        <p class="note">Le filtre change l'affichage tout de suite, sans relancer la découverte. Une machine sans adresse correspondant au filtre est masquée.</p>
+      </div>
+      </div>
+      <p class="note">Il faut <code>bash</code>, <code>ip</code> (iproute2) et <code>ping</code>. Sur une Debian minimale, si <code>ping</code> manque : <code>sudo apt install iputils-ping</code>. Pas besoin d'être root.</p>
+      <div class="field">
+        <span class="code-label">Le script</span>
+        <div class="code"><button class="copy">Copier</button><pre>#!/usr/bin/env bash
+<span class="cm"># voisins6.sh : schéma ASCII des machines IPv6 présentes sur le lien (lecture seule)</span>
+<span class="cm"># Usage : ./voisins6.sh [interface] [intervalle en s] [--once] [--manuel | --routeur]</span>
+<span class="cm"># Noms d'hôte : /etc/hosts et DNS (getent), puis mDNS (avahi-resolve-address) et LLMNR/mDNS (resolvectl) si présents</span>
+<span class="cm"># Touches : m = adresses manuelles, r = adresses du préfixe annoncé par le routeur, t = tout, q = quitter</span>
+export LC_ALL=C.UTF-8 2&gt;/dev/null
+ONCE=0; FILT=tout; ARGS=()
+for a in "$@"; do case $a in
+  --once) ONCE=1;; --manuel) FILT=manuel;; --routeur) FILT=routeur;; *) ARGS+=("$a");; esac; done
+IF=${ARGS[0]:-$(ip -o route show default 2&gt;/dev/null | awk '{print $5; exit}')}
+[ -z "$IF" ] &amp;&amp; IF=$(ip -o link show | awk -F': ' '$2!="lo"{print $2; exit}')
+INT=${ARGS[1]:-5}
+ip link show "$IF" &gt;/dev/null 2&gt;&amp;1 || { echo "Interface introuvable : $IF"; exit 1; }
+
+if [ -t 1 ]; then B=$'\e[1m'; D=$'\e[2m'; R=$'\e[0m'; C=$'\e[36m'; G=$'\e[32m'; Y=$'\e[33m'; M=$'\e[35m'; E=$'\e[31m'
+else B=; D=; R=; C=; G=; Y=; M=; E=; fi
+declare -A OUI=([bc:24:11]="Proxmox" [52:54:00]="QEMU-KVM" [08:00:27]="VirtualBox" [00:0c:29]="VMware" [00:50:56]="VMware" [00:15:5d]="Hyper-V")
+TMPD=$(mktemp -d); trap 'rm -rf "$TMPD"' EXIT                                     # cache des noms d'hôte
+
+rep() { local s="" i; for ((i=0; i&lt;$2; i++)); do s+=$1; done; printf '%s' "$s"; }
+
+<span class="cm"># Adresse IPv6 -&gt; 8 groupes de 4 chiffres hexadécimaux</span>
+expand8() { local a=${1%%/*} H T arr i n
+  if [[ $a == *::* ]]; then
+    IFS=: read -ra H &lt;&lt;&lt; "${a%%::*}"; IFS=: read -ra T &lt;&lt;&lt; "${a#*::}"
+    n=$((8 - ${#H[@]} - ${#T[@]})); arr=("${H[@]}"); for ((i=0; i&lt;n; i++)); do arr+=(0); done; arr+=("${T[@]}")
+  else IFS=: read -ra arr &lt;&lt;&lt; "$a"; fi
+  for i in 0 1 2 3 4 5 6 7; do printf '%04x ' "0x${arr[$i]:-0}"; done; }
+pkey() { local g=($(expand8 "$1")); echo "${g[0]}:${g[1]}:${g[2]}:${g[3]}"; }        # préfixe /64
+pshow() { local g i out=() last=3                                                     # préfixe lisible
+  IFS=: read -ra g &lt;&lt;&lt; "$1"
+  while (( last &gt;= 0 )) &amp;&amp; (( 16#${g[$last]} == 0 )); do ((last--)); done
+  for ((i=0; i&lt;=last; i++)); do out+=("$(printf '%x' 0x${g[$i]})"); done
+  printf '%s::/64' "$(IFS=:; echo "${out[*]}")"; }
+iid() { local g=($(expand8 "$1")) i=4 out=()                                          # identifiant ::xxxx
+  while (( i &lt; 7 )) &amp;&amp; (( 16#${g[$i]} == 0 )); do ((i++)); done
+  for ((; i&lt;8; i++)); do out+=("$(printf '%x' 0x${g[$i]})"); done
+  printf '::%s' "$(IFS=:; echo "${out[*]}")"; }
+eui_iid() { local IFS=:; set -- $1
+  printf '::%x:%x:%x:%x' $(( ((0x$1 ^ 2) &lt;&lt; 8) | 0x$2 )) $(( (0x$3 &lt;&lt; 8) | 0xff )) $(( (0xfe &lt;&lt; 8) | 0x$4 )) $(( (0x$5 &lt;&lt; 8) | 0x$6 )); }
+itype() { local i; i=$(iid "$1")                                                        # E / M / O
+  if [ -n "$2" ] &amp;&amp; [ "$i" = "$(eui_iid "$2")" ]; then echo E
+  elif [[ $i =~ ^::[0-9a-f]{1,4}$ ]]; then echo M; else echo O; fi; }
+ra_keys() { { ip -6 route show dev "$IF" proto ra 2&gt;/dev/null | awk '$1!="default"{print $1}'
+              ip -6 -o addr show dev "$IF" scope global dynamic 2&gt;/dev/null | awk '{print $4}'; } |
+            while read -r p; do pkey "$p"; done | sort -u; }
+LLK="fe80:0000:0000:0000"
+keep() { case $FILT in
+  manuel)  [ "$(itype "$1" "$2")" = M ];;
+  routeur) local k; k=$(pkey "$1"); [ "$k" != "$LLK" ] &amp;&amp; grep -qx "$k" &lt;&lt;&lt; "$RAK";;
+  *) true;; esac; }
+colorize() { local s=$1
+  s=${s//REACHABLE/$G"REACHABLE"$R}; s=${s//STALE/$Y"STALE"$R}; s=${s//DELAY/$Y"DELAY"$R}
+  s=${s//PROBE/$Y"PROBE"$R}; s=${s//FAILED/$E"FAILED"$R}; s=${s//ROUTEUR/$M"ROUTEUR"$R}; printf '%s' "$s"; }
+flabel() { case $FILT in manuel) echo "adresses manuelles";; routeur) echo "adresses du préfixe annoncé par le routeur";; *) echo "toutes les adresses";; esac; }
+
+<span class="cm"># Cherche un nom pour une liste d'adresses (IPv4 d'abord : le DNS inverse y est plus courant)</span>
+resolve_name() { local a n
+  for a in "$@"; do
+    n=$(timeout 1 getent hosts "$a" 2&gt;/dev/null | awk '{print $2; exit}')
+    [[ $n == *:* || $n =~ ^[0-9.]+$ ]] &amp;&amp; n=""
+    [ -z "$n" ] &amp;&amp; command -v avahi-resolve-address &gt;/dev/null &amp;&amp;
+      n=$(timeout 1 avahi-resolve-address "$a" 2&gt;/dev/null | awk '{print $2; exit}')
+    [[ $n == *:* || $n =~ ^[0-9.]+$ ]] &amp;&amp; n=""
+    [ -z "$n" ] &amp;&amp; command -v resolvectl &gt;/dev/null &amp;&amp;
+      n=$(timeout 2 resolvectl query --legend=no "$a" 2&gt;/dev/null | awk '{print $2; exit}')
+    [[ $n == *:* || $n =~ ^[0-9.]+$ ]] &amp;&amp; n=""                                 # une adresse n'est pas un nom
+    [ -n "$n" ] &amp;&amp; { echo "$n"; return; }
+  done; }
+<span class="cm"># Lance la recherche en arrière-plan, une seule fois par MAC ; le nom apparaît au rafraîchissement suivant</span>
+lookup() { local m=$1; shift
+  [ -e "$TMPD/$m" ] || [ -e "$TMPD/$m.run" ] &amp;&amp; return
+  touch "$TMPD/$m.run"
+  ( n=$(resolve_name "$@"); echo "${n:--}" &gt; "$TMPD/$m"; rm -f "$TMPD/$m.run" ) &gt;/dev/null 2&gt;&amp;1 &amp;
+  disown; }
+hname() { local n; n=$(cat "$TMPD/$1" 2&gt;/dev/null); [ "$n" != "-" ] &amp;&amp; printf '%s' "$n"; }
+
+scan() {
+  ping -6 -c 2 -i 0.5 -w 2 "ff02::1%$IF" &gt;/dev/null 2&gt;&amp;1 &amp;
+  for src in $(ip -6 -o addr show dev "$IF" scope global | awk '{split($4,a,"/"); print a[1]}'); do
+    ping -6 -c 2 -i 0.5 -w 2 -I "$src" "ff02::1%$IF" &gt;/dev/null 2&gt;&amp;1 &amp;
+  done
+  wait
+}
+
+<span class="cm"># ---------- Affichage ----------</span>
+WB=80                                                                                # largeur du cadre
+padto() { local s=$1 w=$2; (( ${#s} &gt; w )) &amp;&amp; s="${s:0:w-1}~"; printf '%s%*s' "$s" $((w-${#s})) ""; }
+role() { local a=$1 k; k=$(pkey "$a")                                                  # rôle de l'adresse
+  if [ "$k" = "$LLK" ]; then echo "lien local"
+  elif grep -qx "$k" &lt;&lt;&lt; "$RAK"; then echo "annoncée (SLAAC)"
+  elif [ "$(itype "$a" "$2")" = M ]; then echo "statique"
+  elif [[ $a == f[cd]* ]]; then echo "ULA"; else echo "globale"; fi; }
+method() { case $(itype "$1" "$2") in E) echo "EUI-64 (MAC)";; M) echo "manuelle";; *) echo "opaque";; esac; }
+aorder() { local a; for a in "$@"; do                                                 # lien local, statique, puis le reste
+  case $a in fe80:*) echo "1 $a";; *) [ "$(itype "$a")" = M ] &amp;&amp; echo "2 $a" || echo "3 $a";; esac
+  done | sort | cut -d' ' -f2; }
+addrline() { printf '%s%s %s %s' "$1" "$(padto "$2" 40)" "$(padto "$(role "$2" "$3")" 17)" "$(method "$2" "$3")"; }
+
+draw() {
+  local mac m addr rest st line k i n=0
+  local -A ADDRS=() ALLA=() STATE=() ROUTER=()
+  local fails=() order=() mine=()
+  RAK=$(ra_keys)
+  mac=$(cat "/sys/class/net/$IF/address")
+
+  while read -r addr rest; do
+    [ -z "$addr" ] &amp;&amp; continue
+    if [[ $rest =~ lladdr\ ([0-9a-f:]{17}) ]]; then
+      m=${BASH_REMATCH[1]}
+      keep "$addr" "$m" &amp;&amp; ADDRS[$m]+="$addr "
+      [[ $addr == fe80:* ]] &amp;&amp; ALLA[$m]+="$addr%$IF " || ALLA[$m]=" $addr ${ALLA[$m]}"
+      [[ $rest == *router* ]] &amp;&amp; ROUTER[$m]=1
+      st=${rest##* }; [ "${STATE[$m]}" != REACHABLE ] &amp;&amp; STATE[$m]=$st
+    else fails+=("$addr (${rest##* })"); fi
+  done &lt; &lt;(ip -6 neigh show dev "$IF")
+  for m in "${!ADDRS[@]}"; do
+    lookup "$m" $(ip -4 neigh show dev "$IF" 2&gt;/dev/null | awk -v m="$m" '$3==m{print $1}') ${ALLA[$m]}
+  done
+  if [ "$ONCE" = 1 ]; then for i in 1 2 3 4 5 6 7 8; do ls "$TMPD"/*.run &gt;/dev/null 2&gt;&amp;1 || break; sleep 0.5; done; fi
+  while read -r _ _ _ cidr rest; do addr=${cidr%/*}; keep "$addr" "$mac" &amp;&amp; mine+=("$addr"); done &lt; &lt;(ip -6 -o addr show dev "$IF")
+<span class="cm">  # ordre : routeur, puis machines ayant une adresse hors lien local (triées par adresse), puis les autres</span>
+  for m in "${!ADDRS[@]}"; do
+    local first; first=$(aorder ${ADDRS[$m]} | grep -v '^fe80' | head -n1)
+    order+=("$([ -n "${ROUTER[$m]}" ] &amp;&amp; echo 0 || { [ -n "$first" ] &amp;&amp; echo 1 || echo 2; }) ${first:-zz} $m")
+  done
+  mapfile -t order &lt; &lt;(printf '%s\n' "${order[@]}" | grep . | sort -k1,1 -k2,2V)
+
+  [ -t 1 ] &amp;&amp; printf '\e[H\e[2J'
+  echo "${B}Réseau IPv6 sur $IF${R} · $(date +%T) · rafraîchi toutes les ${INT} s"
+  echo "Filtre : ${B}$(flabel)${R}    ${D}[m] manuelles   [r] annoncées par le routeur   [t] tout   [q] quitter${R}"
+  echo
+
+<span class="cm">  # ----- cette machine -----</span>
+  local head="─ CETTE MACHINE ─ $(hostname) ─ $mac ${OUI[${mac:0:8}]:+(${OUI[${mac:0:8}]}) }"
+  echo "${C}┌${head}$(rep "─" $((WB - ${#head})))┐${R}"
+  echo "${C}│${R}${D}$(padto "  $(padto "ADRESSE IPv6" 40) $(padto "RÔLE" 17) IDENTIFIANT" $WB)${R}${C}│${R}"
+  for addr in $(aorder "${mine[@]}"); do
+    echo "${C}│${R}$(padto "$(addrline "  " "$addr" "$mac")" $WB)${C}│${R}"
+  done
+  st=$(ip -6 route show default dev "$IF" 2&gt;/dev/null | head -n1)
+  echo "${C}│${R}$(padto "  route par défaut : $([ -n "$st" ] &amp;&amp; echo "${st%% proto*}" || echo aucune)" $WB)${C}│${R}"
+  echo "${C}└──────┬$(rep "─" $((WB-7)))┘${R}"
+  echo "${C}       │${R}"
+  local lab=" lien $IF "; [ -n "$RAK" ] &amp;&amp; lab+="· préfixe annoncé :$(while read -r k; do printf ' %s' "$(pshow "$k")"; done &lt;&lt;&lt; "$RAK") "
+  echo "${B}═══════╪══${lab}$(rep "═" $(( WB - 8 - ${#lab} )))${R}"
+
+<span class="cm">  # ----- voisins -----</span>
+  n=${#order[@]}; i=0
+  for line in "${order[@]}"; do
+    m=${line##* }; i=$((i+1))
+    local br="╠══" tr="║"; (( i == n )) &amp;&amp; { br="╚══"; tr=" "; }
+    local hn; hn=$(hname "$m")
+    local t="[$i] "; [ -n "${ROUTER[$m]}" ] &amp;&amp; t+="${M}ROUTEUR${R} · "
+    [ -n "$hn" ] &amp;&amp; t+="${B}$hn${R} · "
+    t+="$m · ${OUI[${m:0:8}]:-constructeur inconnu} · $(colorize "${STATE[$m]}")"
+    echo "       ║"
+    echo "       $br $t"
+    for addr in $(aorder ${ADDRS[$m]}); do echo "       $tr     $(addrline "" "$addr" "$m")"; done
+  done
+  (( n == 0 )) &amp;&amp; { echo "       ║"; echo "       ╚══ ${Y}aucun voisin pour ce filtre${R}"; }
+  echo
+  echo "${B}$n voisin(s)${R} · $(flabel) · ${D}découverte : ping ff02::1, puis cache de voisins (ip -6 neigh)${R}"
+  [ "$FILT" = tout ] &amp;&amp; [ ${#fails[@]} -gt 0 ] &amp;&amp; echo "${E}Sans réponse :${R} ${fails[*]}"
+}
+
+NEED=1
+while :; do
+  [ "$NEED" = 1 ] &amp;&amp; scan
+  draw; NEED=1
+  [ "$ONCE" = 1 ] &amp;&amp; break
+  if read -rsn1 -t "$INT" k; then
+    case $k in q|Q) break;; m|M) FILT=manuel; NEED=0;; r|R) FILT=routeur; NEED=0;; t|T) FILT=tout; NEED=0;; esac
+  fi
+done</pre></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><span class="eyebrow">Lire l'affichage</span><h2>Ce que montre le schéma</h2></div>
+      <dl class="kv">
+        <div><dt>Cadre du haut</dt><dd>cette machine<span class="sub">Son nom, sa MAC, toutes ses adresses IPv6 en entier et la route par défaut.</span></dd></div>
+        <div><dt>═══╪═══</dt><dd>le lien<span class="sub">Le segment réseau partagé, avec le préfixe annoncé par le routeur.</span></dd></div>
+        <div><dt>╠══ [n]</dt><dd>une machine voisine<span class="sub">Branchée sur le lien : numéro, ROUTEUR si elle envoie des annonces, nom s'il est trouvé, MAC, constructeur et état NDP. Le routeur est en premier, puis les machines qui ont une adresse dans un préfixe de la salle.</span></dd></div>
+        <div><dt>Colonne RÔLE</dt><dd>d'où vient l'adresse<span class="sub">lien local (fe80::/64) · statique (identifiant court tapé à la main) · annoncée (SLAAC) = formée à partir du préfixe reçu du routeur · ULA ou globale sinon.</span></dd></div>
+        <div><dt>Colonne IDENTIFIANT</dt><dd>comment la fin est fabriquée<span class="sub">EUI-64 (MAC) = tirée de l'adresse MAC · manuelle = choisie à la main · opaque = stable-privacy, temporaire ou aléatoire.</span></dd></div>
+        <div><dt>REACHABLE · STALE…</dt><dd>état NDP<span class="sub">État de l'entrée dans le cache de voisins (voir Filtrage › ICMPv6 indispensable).</span></dd></div>
+        <div><dt>Sans réponse</dt><dd>FAILED / INCOMPLETE<span class="sub">Adresses que la machine a tenté de joindre sans réponse NDP.</span></dd></div>
+      </dl>
+      <p class="callout">Les noms ne s'affichent que si la machine voisine est enregistrée quelque part : dans le DNS (enregistrement PTR), dans ton <code>/etc/hosts</code>, ou si elle s'annonce elle-même en mDNS (<code>avahi-daemon</code>) ou LLMNR (<code>systemd-resolved</code>). Une VM Debian de TP sans ces services reste sans nom. Pour tester le mDNS : <code>sudo apt install avahi-daemon avahi-utils</code> sur les VM concernées.</p>
+      <div class="panel-head"><span class="eyebrow">Fonctionnement</span><h2>Comment il trouve les machines</h2></div>
+      <div class="steps">
+        <div class="step"><span class="n">01</span><div class="body"><span class="t">Il envoie un ping vers <code>ff02::1</code>, l'adresse multicast « tous les nœuds du lien ». Chaque machine IPv6 répond avec son adresse de lien local.</span></div></div>
+        <div class="step"><span class="n">02</span><div class="body"><span class="t">Il refait ce ping depuis chacune de tes adresses globales : les voisins répondent alors avec leur adresse du même préfixe (ULA, SLAAC).</span></div></div>
+        <div class="step"><span class="n">03</span><div class="body"><span class="t">Ces échanges remplissent le cache de voisins. Le script lit <code>ip -6 neigh</code> et regroupe les adresses par MAC.</span></div></div>
+      </div>
+      <p class="callout">Une machine dont le pare-feu refuse le ping n'apparaît que si elle a échangé d'autres paquets avec la tienne. Le résultat montre donc les machines qui répondent, pas forcément toutes celles qui sont branchées.</p>
+      <p class="note">Sources : <a href="https://www.rfc-editor.org/rfc/rfc4291" target="_blank" rel="noopener" style="color:var(--accent)">RFC 4291 (ff02::1)</a> · <a href="https://www.rfc-editor.org/rfc/rfc4861" target="_blank" rel="noopener" style="color:var(--accent)">RFC 4861 (cache de voisins)</a> · <a href="https://manpages.debian.org/trixie/iproute2/ip-neighbour.8.en.html" target="_blank" rel="noopener" style="color:var(--accent)">ip-neighbour(8)</a></p>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer>NetKit SIO · le kit réseau et système du labo · vibe codé avec Claude Code · licence MIT. Les calculs se font dans ton navigateur : aucune donnée n'est envoyée.</footer>
+
+<script src="../../assets/glossaire-data.js"></script>
+<script src="../../assets/netkit.js"></script>
+</body>
+</html>

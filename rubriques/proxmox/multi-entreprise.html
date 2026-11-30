@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Un utilisateur par entreprise · NetKit SIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../assets/netkit.css">
+<script type="application/json" id="netkit-meta">
+{
+ "label": "Un utilisateur par entreprise",
+ "glyph": "ACL",
+ "desc": "Chaque entreprise fait ses sauvegardes depuis Proxmox VE, ne voit que les siennes et peut les restaurer. Namespace, comptes, pools et droits.",
+ "sample": "DatastoreBackup sur /datastore/STORE/alpha",
+ "sub": "Proxmox VE + PBS",
+ "ordre": 20,
+ "see": [
+  [
+   "proxmox/pve-stockage-pbs",
+   "Récupérer l'empreinte (Fingerprint) et corriger « Connection timed out »."
+  ],
+  [
+   "proxmox/pbs-taches",
+   "Planifier Prune, GC, Verify et Sync sur le datastore."
+  ]
+ ]
+}
+</script>
+</head>
+<body data-root="../../" data-page="proxmox/multi-entreprise">
+<div class="appbar"><div class="appbar-in">
+  <a class="back" id="backBtn" href="#accueil" hidden>← Retour</a>
+  <a class="brand" href="../../index.html" aria-label="NetKit SIO, accueil"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:var(--accent)"/><path d="M9.5 22.5V9.5L22.5 22.5V9.5" fill="none" style="stroke:var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><g style="fill:var(--accent-ink)"><circle cx="9.5" cy="22.5" r="3.1"/><circle cx="9.5" cy="9.5" r="3.1"/><circle cx="22.5" cy="22.5" r="3.1"/><circle cx="22.5" cy="9.5" r="3.1"/></g><g style="fill:var(--accent)"><circle cx="9.5" cy="22.5" r="1.2"/><circle cx="9.5" cy="9.5" r="1.2"/><circle cx="22.5" cy="22.5" r="1.2"/><circle cx="22.5" cy="9.5" r="1.2"/></g></svg><span>NetKit <b>SIO</b></span></a>
+  <nav class="crumbs" id="crumbs" aria-label="Fil d'Ariane"></nav>
+  <div class="gsearch" role="search">
+    <span class="ic" aria-hidden="true">⌕</span>
+    <input type="search" id="gsearch" placeholder="Rechercher…  ( / )" aria-label="Rechercher dans NetKit SIO" autocomplete="off" spellcheck="false">
+    <div class="gres" id="gres" hidden></div>
+  </div>
+</div></div>
+
+<main class="wrap">
+
+<section class="view" data-view="proxmox/multi-entreprise">
+  <header>
+    <span class="eyebrow">Proxmox · Proxmox VE + PBS</span>
+    <h1>Un utilisateur par entreprise</h1>
+    <p class="lede">Chaque entreprise fait ses sauvegardes depuis Proxmox VE, ne voit que les siennes et peut les restaurer. Chaque entreprise a son propre Proxmox VE. Tout se fait dans l'interface web : sur le PBS (compte, namespace, droit), puis sur le Proxmox VE de l'entreprise (un stockage PBS, rien d'autre).</p>
+  </header>
+
+  <div class="ifacebar">
+    <label for="px-ent">Entreprise</label>
+    <input type="text" id="px-ent" value="Cortex" spellcheck="false" autocomplete="off">
+    <label for="px-store">Datastore PBS</label>
+    <input type="text" id="px-store" value="backup" spellcheck="false" autocomplete="off">
+    <label for="px-pbs">IP du PBS</label>
+    <input type="text" id="px-pbs" value="172.16.150.12" spellcheck="false" autocomplete="off">
+    <input type="hidden" id="px-vms" value="">
+    <span class="note">Le guide reprend ces valeurs (surlignées). Les captures montrent l'exemple Cortex / backup. <strong>Les majuscules comptent</strong> : écris le nom de l'entreprise partout exactement pareil.</span>
+  </div>
+
+  <div class="tablewrap"><table class="modes plain">
+    <thead><tr><th>Côté</th><th>Ce qu'on crée</th><th>À quoi ça sert</th></tr></thead>
+    <tbody>
+      <tr><td>PBS</td><td>compte <code><span class="pxent">Cortex</span>@pbs</code></td><td>Le compte que Proxmox VE utilise pour parler au PBS.</td></tr>
+      <tr><td>PBS</td><td>namespace <code><span class="pxent">Cortex</span></code></td><td>Un « dossier » du datastore réservé à l'entreprise.</td></tr>
+      <tr><td>PBS</td><td>droit DatastoreBackup</td><td>Le compte ne peut agir que dans son namespace.</td></tr>
+      <tr><td>Proxmox VE de l'entreprise</td><td>stockage PBS</td><td>Le PBS vu depuis le Proxmox VE de l'entreprise, branché sur son namespace avec son compte. C'est le seul réglage côté Proxmox VE.</td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- ===== PBS 1 : compte ===== -->
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">PBS · étape 1</span><h2>Créer le compte de l'entreprise</h2></div>
+    <p>Configuration → Access Control → onglet <strong>User Management</strong> → <strong>Add</strong>.</p>
+    <figure class="shot"><img src="../../assets/img/pbs-ajout-utilisateur.png" alt="Fenêtre Add: User du PBS : User name, Realm, Password, Confirm password, Expire, Enabled, First Name, Last Name, E-Mail, Comment" width="699" height="342"><figcaption>La fenêtre Add: User du PBS. Les champs encadrés en rouge sont obligatoires.</figcaption></figure>
+    <dl class="kv">
+      <div><dt>User name</dt><dd><span class="pxent">Cortex</span><span class="sub">Le nom du compte, sans le @.</span></dd></div>
+      <div><dt>Realm</dt><dd>Proxmox Backup authentication server<span class="sub">Déjà choisi par défaut. C'est le domaine <code>pbs</code> : le compte existe seulement dans le PBS. Le nom complet devient <code><span class="pxent">Cortex</span>@pbs</code>.</span></dd></div>
+      <div><dt>Password / Confirm password</dt><dd>au choix, deux fois<span class="sub">Le même mot de passe sera tapé dans le stockage Proxmox VE (étape 5).</span></dd></div>
+      <div><dt>Expire</dt><dd>never<span class="sub">Laisser tel quel : le compte n'expire pas.</span></dd></div>
+      <div><dt>Enabled</dt><dd>coché<span class="sub">Déjà coché par défaut.</span></dd></div>
+      <div><dt>First Name, Last Name, E-Mail, Comment</dt><dd>facultatifs<span class="sub">Peuvent rester vides. Le commentaire aide à s'y retrouver avec plusieurs entreprises.</span></dd></div>
+    </dl>
+  </section>
+
+  <!-- ===== PBS 2 : namespace ===== -->
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">PBS · étape 2</span><h2>Créer le namespace</h2></div>
+    <p>Datastore → <strong><span class="pxstore">backup</span></strong> → onglet <strong>Content</strong> → bouton <strong>Add Namespace</strong> (en haut à droite).</p>
+    <figure class="shot"><img src="../../assets/img/pbs-namespace-creer.png" alt="Fenêtre Create: Namespace avec les champs Parent Namespace (Root, grisé) et Namespace Name" width="528" height="211"><figcaption>La fenêtre de création.</figcaption></figure>
+    <dl class="kv">
+      <div><dt>Parent Namespace</dt><dd><strong>ne rien mettre</strong><span class="sub">« Root » écrit en gris n'est qu'une indication : laissé vide, le namespace est créé au premier niveau du datastore. C'est ce qu'on veut.</span></dd></div>
+      <div><dt>Namespace Name</dt><dd><span class="pxent">Cortex</span><span class="sub">Lettres, chiffres, - et _, sans espace ni accent.</span></dd></div>
+    </dl>
+    <figure class="shot"><img src="../../assets/img/pbs-namespace-liste.png" alt="Onglet Content du datastore : sous Root Namespace, le groupe vm/102 et le namespace Cortex" width="1741" height="189"><figcaption>Résultat : le namespace <code>Cortex</code> apparaît comme un dossier sous « Root Namespace ». Ici, <code>vm/102</code> est une ancienne sauvegarde faite à la racine, avant le namespace : l'icône ✥ (Move) de sa ligne la range dans le namespace.</figcaption></figure>
+  </section>
+
+  <!-- ===== PBS 3 : droit ===== -->
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">PBS · étape 3</span><h2>Donner le droit sur le namespace</h2></div>
+    <p>Configuration → Access Control → onglet <strong>Permissions</strong> → <strong>Add</strong> → <strong>User Permission</strong>.</p>
+    <figure class="shot"><img src="../../assets/img/pbs-ajout-permission.png" alt="Fenêtre Add: User Permission vide : Path, User, Role sur NoAccess, Propagate coché" width="525" height="251"><figcaption>La fenêtre vide. Attention : Role vaut <strong>NoAccess</strong> par défaut.</figcaption></figure>
+    <dl class="kv">
+      <div><dt>Path</dt><dd>/datastore/<span class="pxstore">backup</span>/<span class="pxent">Cortex</span><span class="sub"><strong>À taper à la main</strong> : la liste déroulante ne propose que les datastores, pas les namespaces.</span></dd></div>
+      <div><dt>User</dt><dd><span class="pxent">Cortex</span>@pbs<span class="sub">À choisir dans la liste : le compte de l'étape 1.</span></dd></div>
+      <div><dt>Role</dt><dd>DatastoreBackup<span class="sub">À changer : NoAccess (valeur par défaut) interdit tout. DatastoreBackup = faire, voir et restaurer ses propres sauvegardes. DatastorePowerUser pour pouvoir aussi les supprimer.</span></dd></div>
+      <div><dt>Propagate</dt><dd>coché</dd></div>
+    </dl>
+    <div class="tablewrap"><table class="modes plain">
+      <thead><tr><th>Morceau du Path</th><th>Dans l'exemple</th><th>Ce que c'est</th></tr></thead>
+      <tbody>
+        <tr><td><code>/datastore</code></td><td><code>/datastore</code></td><td>Toujours écrit tel quel : le droit porte sur un datastore.</td></tr>
+        <tr><td><code>/&lt;datastore&gt;</code></td><td><code>/<span class="pxstore">backup</span></code></td><td>Le nom du datastore, celui affiché sous « Datastore » dans le menu de gauche.</td></tr>
+        <tr class="target"><td><code>/&lt;namespace&gt;</code></td><td><code>/<span class="pxent">Cortex</span></code></td><td>Le nom du namespace créé à l'étape 2.</td></tr>
+      </tbody>
+    </table></div>
+    <figure class="shot"><img src="../../assets/img/pbs-permission.png" alt="Ligne de permission : Path /datastore/backup/Cortex, User Cortex@pbs, Role DatastoreBackup, Propagate Yes" width="899" height="58"><figcaption>La ligne obtenue dans la liste des permissions.</figcaption></figure>
+    <div class="tablewrap"><table class="modes plain">
+      <thead><tr><th>Où est le namespace</th><th>Path à taper</th></tr></thead>
+      <tbody>
+        <tr class="target"><td>Parent Namespace vide (premier niveau)</td><td><code>/datastore/<span class="pxstore">backup</span>/<span class="pxent">Cortex</span></code></td></tr>
+        <tr><td>Parent Namespace = Clients</td><td><code>/datastore/<span class="pxstore">backup</span>/Clients/<span class="pxent">Cortex</span></code></td></tr>
+        <tr><td>Aucun namespace</td><td><code>/datastore/<span class="pxstore">backup</span></code> : donne accès à <strong>tout</strong> le datastore, à ne jamais donner à une entreprise</td></tr>
+      </tbody>
+    </table></div>
+    <p class="callout">Le compte de l'entreprise ne doit avoir <strong>que</strong> cette ligne. Supprime tout autre droit sur <code>/datastore/<span class="pxstore">backup</span></code> ou <code>/</code>, sinon il voit tout le datastore.</p>
+  </section>
+
+  <!-- ===== PBS 4 : empreinte ===== -->
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">PBS · étape 4</span><h2>Récupérer l'empreinte (Fingerprint)</h2></div>
+    <p>Proxmox VE en a besoin pour faire confiance au certificat du PBS : sans elle, l'ajout du stockage échoue avec « fingerprint not verified ». Elle est la même pour toutes les entreprises (c'est celle du serveur PBS) : on la récupère une fois.</p>
+    <div class="steps">
+      <div class="step"><span class="n">01</span><div class="body"><span class="t">Sur le PBS : menu <strong>Dashboard</strong>, puis le bouton <strong>Show Fingerprint</strong> en haut à droite du cadre du serveur.</span>
+        <figure class="shot"><img src="../../assets/img/pbs-dashboard-fingerprint.png" alt="Dashboard du PBS avec le bouton Show Fingerprint en haut à droite" width="1916" height="207"><figcaption>Le bouton Show Fingerprint, à droite du nom du serveur (nom flouté).</figcaption></figure></div></div>
+      <div class="step"><span class="n">02</span><div class="body"><span class="t">Dans la fenêtre <strong>Fingerprint</strong>, cliquer sur <strong>Copy</strong>. L'empreinte est une suite de 32 paires de caractères séparées par « : ».</span>
+        <figure class="shot"><img src="../../assets/img/pbs-fingerprint.png" alt="Fenêtre Fingerprint du PBS avec l'empreinte (floutée) et les boutons Copy et Ok" width="812" height="168"><figcaption>L'empreinte est floutée ici : chaque PBS a la sienne.</figcaption></figure></div></div>
+      <div class="step"><span class="n">03</span><div class="body"><span class="t">La coller dans le champ <strong>Fingerprint</strong> du stockage, à l'étape 5.</span></div></div>
+    </div>
+    <p class="note">En ligne de commande, sur le PBS : <code>proxmox-backup-manager cert info | grep Fingerprint</code>. Depuis une autre machine : voir <a href="../proxmox/pve-stockage-pbs.html" style="color:var(--accent)">Ajouter un stockage PBS</a>.</p>
+  </section>
+
+  <!-- ===== PVE 5 : stockage ===== -->
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Proxmox VE · étape 5</span><h2>Ajouter le stockage PBS de l'entreprise</h2></div>
+    <p>Sur le Proxmox VE de l'entreprise : Datacenter → <strong>Storage</strong> → <strong>Add</strong> → <strong>Proxmox Backup Server</strong>.</p>
+    <figure class="shot"><img src="../../assets/img/pve-stockage-pbs.png" alt="Fenêtre Edit: Proxmox Backup Server, onglet General, avec les champs remplis pour Cortex" width="630" height="326"><figcaption>Exemple de configuration pour l'entreprise Cortex.</figcaption></figure>
+    <div class="tablewrap"><table class="modes plain">
+      <thead><tr><th>Champ</th><th>Dans l'exemple</th><th>Ce que c'est</th></tr></thead>
+      <tbody>
+        <tr><td>ID</td><td><code>BACKUP</code></td><td>Le nom du stockage dans Proxmox VE (libre). C'est lui qu'on choisit au moment de sauvegarder.</td></tr>
+        <tr><td>Server</td><td><code><span class="pxpbs">172.16.150.12</span></code></td><td>L'IP du PBS que ce Proxmox VE arrive à joindre sur le port 8007. « Connection timed out » : voir <a href="../proxmox/pve-stockage-pbs.html" style="color:var(--accent)">Ajouter un stockage PBS</a>.</td></tr>
+        <tr class="target"><td>Username</td><td><code><span class="pxent">Cortex</span>@pbs</code></td><td>Le compte créé à l'étape 1, avec <code>@pbs</code>.</td></tr>
+        <tr><td>Password</td><td>••••••••</td><td>Le mot de passe de ce compte.</td></tr>
+        <tr><td>Nodes</td><td>All</td><td>Les nœuds qui peuvent utiliser ce stockage.</td></tr>
+        <tr><td>Enable</td><td>coché</td><td>Stockage actif.</td></tr>
+        <tr><td>Content</td><td>backup</td><td>Ce stockage reçoit des sauvegardes.</td></tr>
+        <tr><td>Datastore</td><td><code><span class="pxstore">backup</span></code></td><td>Le datastore du PBS (proposé dans la liste une fois Server, Username, Password et Fingerprint remplis).</td></tr>
+        <tr class="target"><td>Namespace</td><td><code><span class="pxent">Cortex</span></code></td><td>Le namespace de l'étape 2. <strong>Indispensable</strong> : vide, Proxmox VE lit la racine et le PBS répond 403.</td></tr>
+        <tr><td>Fingerprint</td><td><code>12:34:56:78:…</code></td><td>L'empreinte récupérée à l'étape 4 (Dashboard → Show Fingerprint → Copy). En ligne de commande : voir <a href="../proxmox/pve-stockage-pbs.html" style="color:var(--accent)">Ajouter un stockage PBS</a>.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- ===== Tableaux de référence ===== -->
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Qui donne quoi</span><h2>Faire, voir et restaurer ses sauvegardes</h2></div>
+    <div class="tablewrap"><table class="modes plain">
+      <thead><tr><th>Besoin</th><th>Ce qui le permet (sur le PBS)</th></tr></thead>
+      <tbody>
+        <tr><td>Faire des sauvegardes depuis son Proxmox VE</td><td>DatastoreBackup sur son namespace, et le stockage PBS de l'étape 5</td></tr>
+        <tr class="target"><td>Ne voir que les siennes</td><td>Le compte n'a de droits que sur son namespace, et DatastoreBackup ne donne accès qu'aux sauvegardes dont il est propriétaire</td></tr>
+        <tr><td>Restaurer</td><td>DatastoreBackup autorise la restauration de ses propres sauvegardes</td></tr>
+        <tr><td>Supprimer ses sauvegardes</td><td>DatastorePowerUser à la place de DatastoreBackup</td></tr>
+      </tbody>
+    </table></div>
+    <div class="tablewrap"><table class="modes plain">
+      <thead><tr><th>Rôle PBS</th><th>Voir les siennes</th><th>En faire</th><th>Restaurer</th><th>Supprimer</th><th>Voir celles des autres</th></tr></thead>
+      <tbody>
+        <tr class="target"><td>DatastoreBackup</td><td>oui</td><td>oui</td><td>oui</td><td>non</td><td>non</td></tr>
+        <tr><td>DatastorePowerUser</td><td>oui</td><td>oui</td><td>oui</td><td>oui</td><td>non</td></tr>
+        <tr><td>DatastoreReader</td><td>oui</td><td>non</td><td>oui</td><td>non</td><td><strong>oui</strong></td></tr>
+        <tr><td>DatastoreAdmin</td><td>oui</td><td>oui</td><td>oui</td><td>oui</td><td><strong>oui</strong></td></tr>
+      </tbody>
+    </table></div>
+    <p class="callout">Jamais DatastoreReader ni DatastoreAdmin pour une entreprise : ces rôles voient les sauvegardes de tout le monde sur le chemin donné.</p>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Pourquoi</span><h2>Un compte par entreprise, pas seulement un namespace</h2></div>
+    <p>Un namespace <strong>range</strong> les sauvegardes, il ne les <strong>protège</strong> pas : c'est le compte qui décide qui voit quoi. Avec un seul compte PBS pour tous les namespaces, l'isolation ne repose plus que sur Proxmox VE.</p>
+    <div class="tablewrap"><table class="modes plain">
+      <thead><tr><th>Situation</th><th>Un seul compte PBS</th><th>Un compte par entreprise</th></tr></thead>
+      <tbody>
+        <tr><td>Mauvais namespace mis sur un stockage</td><td>L'entreprise voit et restaure les sauvegardes d'une autre</td><td>Le PBS refuse (403)</td></tr>
+        <tr><td>Mot de passe qui fuit (gardé par Proxmox VE)</td><td>Toutes les entreprises exposées</td><td>Une seule entreprise touchée</td></tr>
+        <tr><td>Ransomware sur Proxmox VE</td><td>Peut atteindre les sauvegardes de tous</td><td>Limité à un namespace</td></tr>
+        <tr><td>Colonne Owner sur le PBS</td><td>Même propriétaire partout</td><td>On sait à qui est chaque sauvegarde</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Un compte unique peut suffire pour un TP où une seule personne administre un seul Proxmox VE. Il devient impossible dès que chaque entreprise a son propre Proxmox VE (cas d'un hébergeur).</p>
+    <p class="callout">Mieux qu'un mot de passe : un jeton d'API par entreprise (Configuration → Access Control → API Token), ex. <code><span class="pxent">Cortex</span>@pbs!pve</code>. Dans Proxmox VE, il se met dans Username, avec le secret du jeton comme mot de passe. Un jeton a ses propres droits : lui ajouter aussi DatastoreBackup sur <code>/datastore/<span class="pxstore">backup</span>/<span class="pxent">Cortex</span></code>, sinon 403.</p>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Dépannage</span><h2>« error listing snapshots - 403 Forbidden (500) »</h2></div>
+    <p>Le PBS refuse au compte du stockage de lister les sauvegardes à l'endroit demandé. Presque toujours : le champ <strong>Namespace</strong> du stockage Proxmox VE est vide, donc Proxmox VE lit la racine du datastore, alors que le compte n'a de droits que sur son namespace. C'est l'isolation qui fonctionne.</p>
+    <div class="steps">
+      <div class="step"><span class="n">01</span><div class="body"><span class="t">Proxmox VE : Datacenter → Storage → le stockage → <strong>Edit</strong> : le champ Namespace contient <code><span class="pxent">Cortex</span></code>, écrit exactement pareil.</span></div></div>
+      <div class="step"><span class="n">02</span><div class="body"><span class="t">PBS : Datastore → <span class="pxstore">backup</span> → Content : le namespace existe (dossier sous Root Namespace).</span></div></div>
+      <div class="step"><span class="n">03</span><div class="body"><span class="t">PBS : Configuration → Access Control → Permissions : une seule ligne pour le compte, celle de l'étape 3.</span></div></div>
+      <div class="step"><span class="n">04</span><div class="body"><span class="t">Sauvegardes faites avant à la racine : icône ✥ (Move) sur leur ligne pour les ranger dans le namespace, ou refaire une sauvegarde.</span></div></div>
+    </div>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Vérifier</span><h2>Tester l'isolation</h2></div>
+    <div class="steps">
+      <div class="step"><span class="n">01</span><div class="body"><span class="t">Sur le Proxmox VE de l'entreprise : Datacenter → Storage, le stockage PBS est actif, sans erreur.</span></div></div>
+      <div class="step"><span class="n">02</span><div class="body"><span class="t">Sur une VM : Backup → <strong>Backup now</strong> → le stockage PBS.</span></div></div>
+      <div class="step"><span class="n">03</span><div class="body"><span class="t">Onglet Backup de la VM : seules les sauvegardes de l'entreprise sont listées. Sélectionner, puis <strong>Restore</strong>.</span></div></div>
+      <div class="step"><span class="n">04</span><div class="body"><span class="t">Sur le PBS : Datastore → Content, la sauvegarde est rangée dans le namespace de l'entreprise, Owner = <code><span class="pxent">Cortex</span>@pbs</code>. Refaire avec une deuxième entreprise : son Proxmox VE ne voit rien de la première.</span></div></div>
+    </div>
+    <p class="note">« Permission check failed » : le message indique le droit manquant et le chemin.</p>
+  </section>
+
+  <details class="cli">
+    <summary>Variante en ligne de commande (mêmes réglages que l'interface)</summary>
+    <div class="tools">
+      <div class="panel">
+        <div class="panel-head"><span class="eyebrow">Sur le PBS, en root</span></div>
+        <div class="code"><button class="copy">Copier</button><pre><span class="cm"># étape 1 : compte</span>
+proxmox-backup-manager user create <span class="pxent">Cortex</span>@pbs --password 'MotDePasse'
+<span class="cm"># étape 2 : namespace (demande le mot de passe de root@pam)</span>
+proxmox-backup-client namespace create <span class="pxent">Cortex</span> --repository root@pam@localhost:<span class="pxstore">backup</span>
+<span class="cm"># étape 3 : droit</span>
+proxmox-backup-manager acl update /datastore/<span class="pxstore">backup</span>/<span class="pxent">Cortex</span> DatastoreBackup --auth-id <span class="pxent">Cortex</span>@pbs</pre></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="eyebrow">Sur le Proxmox VE de l'entreprise, en root</span></div>
+        <div class="code"><button class="copy">Copier</button><pre><span class="cm"># étape 5 : stockage (empreinte récupérée à l'étape 4)</span>
+pvesm add pbs BACKUP --server <span class="pxpbs">172.16.150.12</span> --datastore <span class="pxstore">backup</span> --namespace <span class="pxent">Cortex</span> \
+  --username <span class="pxent">Cortex</span>@pbs --password 'MotDePasse' --fingerprint &lt;EMPREINTE&gt;
+</pre></div>
+      </div>
+    </div>
+  </details>
+
+  <p class="note">Sources : <a href="https://pbs.proxmox.com/docs/user-management.html" target="_blank" rel="noopener" style="color:var(--accent)">PBS : User Management</a> · <a href="https://pbs.proxmox.com/docs/storage.html" target="_blank" rel="noopener" style="color:var(--accent)">PBS : namespaces</a> · <a href="https://pve.proxmox.com/wiki/Storage:_Proxmox_Backup_Server" target="_blank" rel="noopener" style="color:var(--accent)">Proxmox VE : stockage PBS</a> · <a href="https://pve.proxmox.com/wiki/User_Management" target="_blank" rel="noopener" style="color:var(--accent)">Proxmox VE : User Management</a></p>
+</section>
+
+</main>
+<footer>NetKit SIO · le kit réseau et système du labo · vibe codé avec Claude Code · licence MIT. Les calculs se font dans ton navigateur : aucune donnée n'est envoyée.</footer>
+
+<script src="../../assets/glossaire-data.js"></script>
+<script src="../../assets/netkit.js"></script>
+</body>
+</html>

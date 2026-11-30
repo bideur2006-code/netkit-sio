@@ -1,0 +1,8 @@
+{
+  "id": "filtrage",
+  "label": "Filtrage",
+  "mark": "nft",
+  "color": "rouge",
+  "desc": "Pare-feu Linux nftables : générer des règles, savoir quel ICMPv6 laisser passer, retrouver les commandes.",
+  "ordre": 30
+}

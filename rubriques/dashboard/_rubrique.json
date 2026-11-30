@@ -1,0 +1,8 @@
+{
+  "id": "dashboard",
+  "label": "Dashboard",
+  "mark": "▦",
+  "color": "sarcelle",
+  "desc": "Tableaux de bord à lancer dans un terminal pour voir l'état du réseau d'un coup d'œil.",
+  "ordre": 40
+}

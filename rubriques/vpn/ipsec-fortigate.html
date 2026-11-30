@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FortiGate : Policy & Routing · NetKit SIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../assets/netkit.css">
+<script type="application/json" id="netkit-meta">
+{
+ "label": "FortiGate : Policy & Routing",
+ "glyph": "FGT",
+ "desc": "L'étape 3 de l'assistant VPN : interface locale, réseaux locaux, réseaux distants et accès Internet.",
+ "sample": "10.1.100.0/24 ⇄ réseau LAN du site distant",
+ "sub": "IPsec",
+ "ordre": 20,
+ "see": [
+  [
+   "vpn/ipsec-pfsense",
+   "Le même tunnel côté pfSense."
+  ],
+  [
+   "ipv4/sous-reseau",
+   "Vérifier que les deux LAN ne se chevauchent pas."
+  ]
+ ]
+}
+</script>
+</head>
+<body data-root="../../" data-page="vpn/ipsec-fortigate">
+<div class="appbar"><div class="appbar-in">
+  <a class="back" id="backBtn" href="#accueil" hidden>← Retour</a>
+  <a class="brand" href="../../index.html" aria-label="NetKit SIO, accueil"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:var(--accent)"/><path d="M9.5 22.5V9.5L22.5 22.5V9.5" fill="none" style="stroke:var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><g style="fill:var(--accent-ink)"><circle cx="9.5" cy="22.5" r="3.1"/><circle cx="9.5" cy="9.5" r="3.1"/><circle cx="22.5" cy="22.5" r="3.1"/><circle cx="22.5" cy="9.5" r="3.1"/></g><g style="fill:var(--accent)"><circle cx="9.5" cy="22.5" r="1.2"/><circle cx="9.5" cy="9.5" r="1.2"/><circle cx="22.5" cy="22.5" r="1.2"/><circle cx="22.5" cy="9.5" r="1.2"/></g></svg><span>NetKit <b>SIO</b></span></a>
+  <nav class="crumbs" id="crumbs" aria-label="Fil d'Ariane"></nav>
+  <div class="gsearch" role="search">
+    <span class="ic" aria-hidden="true">⌕</span>
+    <input type="search" id="gsearch" placeholder="Rechercher…  ( / )" aria-label="Rechercher dans NetKit SIO" autocomplete="off" spellcheck="false">
+    <div class="gres" id="gres" hidden></div>
+  </div>
+</div></div>
+
+<main class="wrap">
+
+<section class="view" data-view="vpn/ipsec-fortigate">
+  <header>
+    <span class="eyebrow">VPN · IPsec · FortiGate</span>
+    <h1>Assistant VPN : Policy &amp; Routing</h1>
+    <p class="lede">Étape 3 de l'assistant de création VPN du FortiGate (après Installation VPN et Authentification) : on dit quels réseaux passent dans le tunnel.</p>
+  </header>
+
+  <div class="tablewrap"><table class="modes plain">
+    <thead><tr><th>Champ</th><th>Ce que c'est</th><th>Exemple</th></tr></thead>
+    <tbody>
+      <tr><td>Local Interface</td><td>L'interface du FortiGate côté réseau interne</td><td><code>lan-paris (lan5)</code></td></tr>
+      <tr><td>Réseaux Locaux</td><td>Le réseau de <strong>ce</strong> site, joignable par le tunnel</td><td><code>10.1.100.0/24</code></td></tr>
+      <tr class="target"><td>Remote Subnets</td><td>Le réseau LAN de <strong>l'autre</strong> site (obligatoire). Se lit sur l'interface LAN de l'autre pare-feu</td><td>LAN du site distant</td></tr>
+      <tr><td>Accès Internet</td><td>Par où sort le trafic Internet</td><td><strong>Aucun</strong> en site-à-site</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Le bouton ⊕ sous un champ ajoute un réseau supplémentaire (plusieurs LAN d'un même site).</p>
+  <figure class="diagram"><div class="diagwrap" style="color:var(--ink)"><svg viewBox="0 0 1010 330" role="img" aria-label="FortiGate Paris (LAN 10.1.100.0/24 sur lan5) relié par un tunnel au FortiGate distant (LAN 10.2.100.0/24). Réseaux Locaux désigne le LAN de ce site, Local Interface le port lan5, Remote Subnets le LAN d'en face ; sur l'autre FortiGate les valeurs sont inversées."><defs><marker id="v3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:currentColor"/></marker><marker id="v3-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--c-rose)"/></marker></defs><rect x="20" y="120" width="170" height="84" rx="8" style="fill:var(--surface);stroke:currentColor" stroke-width="1.5"/><text x="105.0" y="148" text-anchor="middle" font-size="14" font-weight="700" style="fill:currentColor">LAN Paris</text><text x="105.0" y="168" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">10.1.100.0/24</text><rect x="260" y="110" width="190" height="104" rx="8" style="fill:var(--surface);stroke:currentColor" stroke-width="1.5"/><text x="355.0" y="138" text-anchor="middle" font-size="14" font-weight="700" style="fill:currentColor">FortiGate Paris</text><text x="355.0" y="158" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">lan5 → LAN</text><text x="355.0" y="178" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">wan1 → Internet</text><rect x="560" y="110" width="190" height="104" rx="8" style="fill:var(--surface);stroke:currentColor" stroke-width="1.5"/><text x="655.0" y="138" text-anchor="middle" font-size="14" font-weight="700" style="fill:currentColor">FortiGate distant</text><text x="655.0" y="158" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">lan → LAN</text><text x="655.0" y="178" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">wan → Internet</text><rect x="820" y="120" width="170" height="84" rx="8" style="fill:var(--surface);stroke:currentColor" stroke-width="1.5"/><text x="905.0" y="148" text-anchor="middle" font-size="14" font-weight="700" style="fill:currentColor">LAN distant</text><text x="905.0" y="168" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">ex. 10.2.100.0/24</text><line x1="190" y1="162" x2="260" y2="162" style="stroke:currentColor" stroke-width="1.5"/><line x1="750" y1="162" x2="820" y2="162" style="stroke:currentColor" stroke-width="1.5"/><line x1="450" y1="162" x2="560" y2="162" style="stroke:var(--c-rose)" stroke-width="4" stroke-linecap="round"/><text x="505" y="150" text-anchor="middle" font-size="12" font-weight="700" style="fill:var(--c-rose)">tunnel</text><text x="505" y="184" text-anchor="middle" font-size="11" style="fill:var(--muted)">Phase 1 + 2</text><text x="105" y="60" text-anchor="middle" font-size="12" font-weight="700" style="fill:currentColor">Réseaux Locaux</text><text x="105" y="78" text-anchor="middle" font-size="11" style="fill:var(--muted)">= ce site</text><line x1="105" y1="86" x2="105" y2="118" style="stroke:currentColor" stroke-width="1.5" marker-end="url(#v3-a)"/><text x="225" y="40" text-anchor="middle" font-size="12" font-weight="700" style="fill:currentColor">Local Interface</text><text x="225" y="58" text-anchor="middle" font-size="11" style="fill:var(--muted)">= lan5</text><line x1="225" y1="66" x2="225" y2="158" style="stroke:currentColor" stroke-width="1.5" marker-end="url(#v3-a)"/><text x="905" y="60" text-anchor="middle" font-size="12" font-weight="700" style="fill:var(--c-rose)">Remote Subnets</text><text x="905" y="78" text-anchor="middle" font-size="11" style="fill:var(--muted)">= LAN d'en face</text><line x1="905" y1="86" x2="905" y2="118" style="stroke:var(--c-rose)" stroke-width="1.5" marker-end="url(#v3-r)"/><text x="505" y="40" text-anchor="middle" font-size="12" style="fill:var(--muted)">champs remplis sur le FortiGate Paris</text><path d="M105 204 C 105 280, 905 280, 905 210" fill="none" style="stroke:var(--muted)" stroke-width="1.3" stroke-dasharray="5 4" marker-start="url(#v3-a)" marker-end="url(#v3-a)"/><text x="505" y="296" text-anchor="middle" font-size="12" style="fill:currentColor">sur le FortiGate distant, c'est l'inverse :</text><text x="505" y="314" text-anchor="middle" font-size="12" style="fill:var(--muted)">ses Réseaux Locaux = 10.2.100.0/24 · ses Remote Subnets = 10.1.100.0/24</text><text x="355" y="236" text-anchor="middle" font-size="11" style="fill:var(--muted)">créés seuls : route statique + règles LAN ⇄ tunnel</text></svg></div><figcaption>Ce que l'étape 3 de l'assistant demande, vu sur le schéma. <strong>Local Interface</strong> est le port du FortiGate côté LAN, <strong>Réseaux Locaux</strong> le réseau de ce site, <strong>Remote Subnets</strong> le LAN de l'autre site. Les deux FortiGate se remplissent en miroir : si les réseaux ne correspondent pas exactement des deux côtés, la Phase 2 ne monte pas.</figcaption></figure>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Accès Internet</span><h2>Les trois choix</h2></div>
+    <div class="three">
+      <div class="panel"><span class="badge" style="align-self:flex-start">Recommandé</span><h3>Aucun</h3><p>Chaque site sort sur Internet par sa propre connexion. Le tunnel ne transporte que le trafic entre les deux LAN.</p></div>
+      <div class="panel"><span class="badge flip" style="align-self:flex-start">Share Local</span><h3>Je partage mon Internet</h3><p>Ce FortiGate sert de sortie Internet pour l'autre site.</p></div>
+      <div class="panel"><span class="badge flip" style="align-self:flex-start">Use Remote</span><h3>J'utilise celui d'en face</h3><p>Le trafic Internet de ce site part dans le tunnel et sort par l'autre site.</p></div>
+    </div>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">À la fin de l'assistant</span><h2>Ce qui est créé automatiquement</h2></div>
+    <dl class="kv">
+      <div><dt>Tunnel</dt><dd>Phase 1 + Phase 2<span class="sub">Avec la passerelle distante et la clé partagée saisies aux étapes 1 et 2.</span></dd></div>
+      <div><dt>Routage</dt><dd>route statique<span class="sub">Vers les Remote Subnets, par l'interface du tunnel.</span></dd></div>
+      <div><dt>Pare-feu</dt><dd>règles dans les deux sens<span class="sub">LAN local → tunnel et tunnel → LAN local, avec des objets d'adresses pour les réseaux.</span></dd></div>
+    </dl>
+    <p class="callout">Les réseaux locaux d'un côté sont les réseaux distants de l'autre : ils doivent correspondre exactement des deux côtés, sinon la Phase 2 ne monte pas.</p>
+  </section>
+</section>
+
+</main>
+<footer>NetKit SIO · le kit réseau et système du labo · vibe codé avec Claude Code · licence MIT. Les calculs se font dans ton navigateur : aucune donnée n'est envoyée.</footer>
+
+<script src="../../assets/glossaire-data.js"></script>
+<script src="../../assets/netkit.js"></script>
+</body>
+</html>

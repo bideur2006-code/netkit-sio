@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ICMPv6 indispensable · NetKit SIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../assets/netkit.css">
+<script type="application/json" id="netkit-meta">
+{
+ "label": "ICMPv6 indispensable",
+ "glyph": "135",
+ "desc": "Les messages à ne jamais bloquer (RFC 4890), et pourquoi un rejet total rend la machine injoignable.",
+ "sample": "nd-neighbor-solicit · hop limit 255",
+ "ordre": 30,
+ "see": [
+  [
+   "filtrage/generateur",
+   "Générer des règles qui laissent passer cet ICMPv6."
+  ],
+  [
+   "dashboard/voisins-ipv6",
+   "Voir les états NDP (REACHABLE, STALE…) des voisins."
+  ]
+ ]
+}
+</script>
+</head>
+<body data-root="../../" data-page="filtrage/icmpv6">
+<div class="appbar"><div class="appbar-in">
+  <a class="back" id="backBtn" href="#accueil" hidden>← Retour</a>
+  <a class="brand" href="../../index.html" aria-label="NetKit SIO, accueil"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:var(--accent)"/><path d="M9.5 22.5V9.5L22.5 22.5V9.5" fill="none" style="stroke:var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><g style="fill:var(--accent-ink)"><circle cx="9.5" cy="22.5" r="3.1"/><circle cx="9.5" cy="9.5" r="3.1"/><circle cx="22.5" cy="22.5" r="3.1"/><circle cx="22.5" cy="9.5" r="3.1"/></g><g style="fill:var(--accent)"><circle cx="9.5" cy="22.5" r="1.2"/><circle cx="9.5" cy="9.5" r="1.2"/><circle cx="22.5" cy="22.5" r="1.2"/><circle cx="22.5" cy="9.5" r="1.2"/></g></svg><span>NetKit <b>SIO</b></span></a>
+  <nav class="crumbs" id="crumbs" aria-label="Fil d'Ariane"></nav>
+  <div class="gsearch" role="search">
+    <span class="ic" aria-hidden="true">⌕</span>
+    <input type="search" id="gsearch" placeholder="Rechercher…  ( / )" aria-label="Rechercher dans NetKit SIO" autocomplete="off" spellcheck="false">
+    <div class="gres" id="gres" hidden></div>
+  </div>
+</div></div>
+
+<main class="wrap">
+
+<section class="view" data-view="filtrage/icmpv6">
+  <header>
+    <span class="eyebrow">Filtrage · RFC 4890</span>
+    <h1>ICMPv6 indispensable</h1>
+    <p class="lede">En IPv6, ICMPv6 ne sert pas qu'au ping : il remplace ARP, transporte les annonces de routeur et signale les paquets trop gros. Le bloquer en entier casse le réseau.</p>
+  </header>
+
+  <div class="tablewrap">
+    <table class="modes">
+      <thead><tr><th>Type</th><th>Nom nftables</th><th>Rôle</th><th>En entrée</th><th>Condition</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><code>destination-unreachable</code></td><td>Destination injoignable</td><td><span class="badge">Autoriser</span></td><td>—</td></tr>
+        <tr class="target"><td>2</td><td><code>packet-too-big</code></td><td>Découverte de MTU. Les routeurs IPv6 ne fragmentent pas : sans ce message, les gros transferts se bloquent.</td><td><span class="badge">Autoriser</span></td><td>—</td></tr>
+        <tr><td>3</td><td><code>time-exceeded</code></td><td>Hop limit à zéro (traceroute)</td><td><span class="badge">Autoriser</span></td><td>—</td></tr>
+        <tr><td>4</td><td><code>parameter-problem</code></td><td>En-tête invalide</td><td><span class="badge">Autoriser</span></td><td>—</td></tr>
+        <tr><td>128</td><td><code>echo-request</code></td><td>Ping. La RFC 4890 demande de ne pas le bloquer : limiter le débit reste raisonnable.</td><td><span class="badge flip">Limiter</span></td><td><code>limit rate</code></td></tr>
+        <tr><td>129</td><td><code>echo-reply</code></td><td>Réponse au ping</td><td><span class="badge">Via ct</span></td><td><code>ct state established</code></td></tr>
+        <tr><td>130–132, 143</td><td><code>mld-listener-*</code>, <code>mld2-listener-report</code></td><td>Abonnements multicast (dont les groupes de sollicitation de nœud)</td><td><span class="badge">Autoriser</span></td><td>source <code>fe80::/10</code></td></tr>
+        <tr><td>133</td><td><code>nd-router-solicit</code></td><td>Sollicitation de routeur. Un hôte l'ignore, mais la RFC 4890 la classe parmi les messages à ne pas filtrer.</td><td><span class="badge">Autoriser</span></td><td><code>hoplimit 255</code></td></tr>
+        <tr class="target"><td>134</td><td><code>nd-router-advert</code></td><td>Annonce de routeur : préfixe pour SLAAC, route par défaut</td><td><span class="badge">Autoriser</span></td><td><code>hoplimit 255</code></td></tr>
+        <tr class="target"><td>135</td><td><code>nd-neighbor-solicit</code></td><td>Sollicitation de voisin : résolution MAC et DAD</td><td><span class="badge">Autoriser</span></td><td><code>hoplimit 255</code></td></tr>
+        <tr class="target"><td>136</td><td><code>nd-neighbor-advert</code></td><td>Annonce de voisin : réponse à la sollicitation</td><td><span class="badge">Autoriser</span></td><td><code>hoplimit 255</code></td></tr>
+        <tr><td>137</td><td><code>nd-redirect</code></td><td>Redirection vers un meilleur routeur. « Risque de sécurité important » selon la RFC 4890, qui en fait un choix de politique.</td><td><span class="badge no">Au choix</span></td><td>Refusé ici</td></tr>
+        <tr><td>141, 142</td><td><code>ind-neighbor-solicit</code>, <code>ind-neighbor-advert</code></td><td>Découverte inverse de voisins, rare. La RFC 4890 demande de ne pas les filtrer.</td><td><span class="badge">Autoriser</span></td><td><code>hoplimit 255</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="code"><button class="copy">Copier</button><pre><span class="cm"># Règles minimales, à placer dans la chaîne input</span>
+icmpv6 type { nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert, ind-neighbor-solicit, ind-neighbor-advert } ip6 hoplimit 255 accept
+icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem } accept
+icmpv6 type { mld-listener-query, mld-listener-report, mld-listener-done, mld2-listener-report } ip6 saddr fe80::/10 accept</pre></div>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Sécurité</span><h2>Pourquoi exiger un hop limit de 255</h2></div>
+    <p>Chaque routeur décrémente le hop limit. Un message NDP qui arrive avec la valeur 255 n'a donc traversé aucun routeur : il vient forcément du lien local. Un attaquant situé sur un autre réseau ne peut pas forger d'annonce de routeur ou de voisin acceptable.</p>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Démonstration</span><h2>Rejet total : comment la machine devient injoignable</h2></div>
+    <p>Avec une politique <code>drop</code> sans exception, les sollicitations de voisin (NS) adressées à la machine sont jetées. Ses voisins ne peuvent plus résoudre sa MAC. Leur cache de voisins (<code>ip -6 neigh</code>) passe par ces états :</p>
+    <div class="steps">
+      <div class="step"><span class="n">01</span><div class="body"><span class="t"><strong>REACHABLE</strong> : le voisin a été confirmé récemment. Durée aléatoire de 15 à 45 s (<code>base_reachable_time</code> = 30 s).</span></div></div>
+      <div class="step"><span class="n">02</span><div class="body"><span class="t"><strong>STALE</strong> : l'entrée est périmée mais reste utilisable. Rien ne se passe tant qu'aucun paquet ne part.</span></div></div>
+      <div class="step"><span class="n">03</span><div class="body"><span class="t"><strong>DELAY</strong> : un paquet part, le voisin attend 5 s une confirmation venue des couches hautes.</span></div></div>
+      <div class="step"><span class="n">04</span><div class="body"><span class="t"><strong>PROBE</strong> : 3 NS en unicast, à 1 s d'intervalle. Le pare-feu les jette : aucune réponse.</span></div></div>
+      <div class="step"><span class="n">05</span><div class="body"><span class="t"><strong>FAILED</strong> : l'entrée est abandonnée, la machine est injoignable.</span></div></div>
+    </div>
+    <div class="three">
+      <div class="panel"><span class="badge no" style="align-self:flex-start">Cache purgé</span><h3>≈ 3 secondes</h3><p>Le voisin part directement en INCOMPLETE : 3 NS en multicast vers l'adresse de sollicitation de nœud, 1 s chacune, puis FAILED.</p></div>
+      <div class="panel"><span class="badge flip" style="align-self:flex-start">Cache non purgé</span><h3>De quelques secondes à ~1 minute</h3><p>Ça marche encore tant que l'entrée est REACHABLE ou STALE, puis ça tombe après DELAY (5 s) et PROBE (3 s).</p></div>
+      <div class="panel"><span class="badge" style="align-self:flex-start">En IPv4</span><h3>ARP n'est pas filtré</h3><p>ARP n'est pas de l'IP : la table <code>inet</code> ne le voit pas. La résolution continue, seul le trafic IP est bloqué. En IPv6, NDP est de l'ICMPv6 et il est bloqué comme le reste.</p></div>
+    </div>
+    <p class="note">Sources : <a href="https://www.rfc-editor.org/rfc/rfc4861" target="_blank" rel="noopener" style="color:var(--accent)">RFC 4861 (NDP, §7.3 et §10)</a> · <a href="https://www.rfc-editor.org/rfc/rfc4890" target="_blank" rel="noopener" style="color:var(--accent)">RFC 4890</a> · <a href="https://manpages.debian.org/trixie/nftables/nft.8.en.html" target="_blank" rel="noopener" style="color:var(--accent)">nft(8)</a></p>
+  </section>
+</section>
+
+</main>
+<footer>NetKit SIO · le kit réseau et système du labo · vibe codé avec Claude Code · licence MIT. Les calculs se font dans ton navigateur : aucune donnée n'est envoyée.</footer>
+
+<script src="../../assets/glossaire-data.js"></script>
+<script src="../../assets/netkit.js"></script>
+</body>
+</html>

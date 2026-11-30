@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Générateur de règles · NetKit SIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../assets/netkit.css">
+<script type="application/json" id="netkit-meta">
+{
+ "label": "Générateur de règles",
+ "glyph": "{ }",
+ "desc": "Coche ce qui a le droit d'entrer : l'outil écrit un /etc/nftables.conf commun à IPv4 et IPv6.",
+ "sample": "tcp dport 22 ip saddr @lan4 accept",
+ "ordre": 20,
+ "see": [
+  [
+   "filtrage/icmpv6",
+   "Pourquoi les règles ICMPv6 sont indispensables."
+  ],
+  [
+   "filtrage/chaines",
+   "Comprendre table, chaîne, hook et policy du fichier généré."
+  ],
+  [
+   "filtrage/commandes",
+   "Vérifier, appliquer et déboguer le fichier."
+  ]
+ ]
+}
+</script>
+</head>
+<body data-root="../../" data-page="filtrage/generateur">
+<div class="appbar"><div class="appbar-in">
+  <a class="back" id="backBtn" href="#accueil" hidden>← Retour</a>
+  <a class="brand" href="../../index.html" aria-label="NetKit SIO, accueil"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:var(--accent)"/><path d="M9.5 22.5V9.5L22.5 22.5V9.5" fill="none" style="stroke:var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><g style="fill:var(--accent-ink)"><circle cx="9.5" cy="22.5" r="3.1"/><circle cx="9.5" cy="9.5" r="3.1"/><circle cx="22.5" cy="22.5" r="3.1"/><circle cx="22.5" cy="9.5" r="3.1"/></g><g style="fill:var(--accent)"><circle cx="9.5" cy="22.5" r="1.2"/><circle cx="9.5" cy="9.5" r="1.2"/><circle cx="22.5" cy="22.5" r="1.2"/><circle cx="22.5" cy="9.5" r="1.2"/></g></svg><span>NetKit <b>SIO</b></span></a>
+  <nav class="crumbs" id="crumbs" aria-label="Fil d'Ariane"></nav>
+  <div class="gsearch" role="search">
+    <span class="ic" aria-hidden="true">⌕</span>
+    <input type="search" id="gsearch" placeholder="Rechercher…  ( / )" aria-label="Rechercher dans NetKit SIO" autocomplete="off" spellcheck="false">
+    <div class="gres" id="gres" hidden></div>
+  </div>
+</div></div>
+
+<main class="wrap">
+
+<section class="view" data-view="filtrage/generateur">
+  <header>
+    <span class="eyebrow">Filtrage · nftables</span>
+    <h1>Générateur de règles</h1>
+    <p class="lede">Décris ce qui a le droit d'entrer sur la machine. L'outil écrit un fichier <code>/etc/nftables.conf</code> commun à IPv4 et IPv6 (table <code>inet</code>), où tout ce qui n'est pas autorisé est refusé et compté.</p>
+  </header>
+  <div class="tools gen">
+    <div class="panel form" id="g-form">
+      <div class="panel-head"><span class="eyebrow">Politique</span><h2>Ce qui est autorisé en entrée</h2></div>
+      <div class="field">
+        <label for="g-lan4">Réseaux locaux IPv4</label>
+        <input type="text" id="g-lan4" value="192.168.50.0/24" spellcheck="false" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="g-lan6">Réseaux locaux IPv6</label>
+        <input type="text" id="g-lan6" value="fd12:3456:789a:18::/64, fe80::/10" spellcheck="false" autocomplete="off">
+        <span class="note">Sépare par des virgules. Ces réseaux servent pour la source « Réseaux locaux ».</span>
+      </div>
+      <div class="opts">
+        <label class="opt"><input type="checkbox" id="g-icmp6" checked> ICMPv6 indispensable (NDP, annonces de routeur, erreurs, MLD)</label>
+        <label class="opt"><input type="checkbox" id="g-ping" checked> Ping IPv4 et IPv6 des réseaux locaux, limité à <input type="text" id="g-rate" value="5/second" aria-label="Débit maximal du ping" spellcheck="false"></label>
+        <label class="opt"><input type="checkbox" id="g-dhcp4" checked> Réponses DHCP IPv4, serveur <input type="text" id="g-dhcp" value="" placeholder="n'importe lequel" aria-label="Adresse du serveur DHCP" spellcheck="false"></label>
+        <label class="opt"><input type="checkbox" id="g-dhcp6"> Réponses DHCPv6 (machine cliente DHCPv6)</label>
+        <label class="opt"><input type="checkbox" id="g-log" checked> Journaliser les refus (5 par minute au maximum)</label>
+      </div>
+      <div class="field">
+        <span class="code-label">Services ouverts</span>
+        <div class="svc-head" aria-hidden="true"><span>Nom</span><span>Proto</span><span>Port</span><span>Source</span><span></span></div>
+        <div class="svc" id="g-svcs"></div>
+        <button class="addbtn" id="g-add">+ Ajouter un service</button>
+      </div>
+      <div class="field">
+        <span class="code-label">Tout le reste</span>
+        <div class="radios">
+          <label class="opt"><input type="radio" name="g-verdict" id="g-v-drop" value="drop" checked> Ignorer (drop) : l'expéditeur attend sans réponse</label>
+          <label class="opt"><input type="radio" name="g-verdict" id="g-v-rej" value="reject"> Rejeter (reject) : l'expéditeur reçoit un refus immédiat</label>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><span class="eyebrow">Résultat</span><h2>/etc/nftables.conf</h2></div>
+      <p class="callout" id="g-warn" hidden></p>
+      <div class="code"><button class="copy">Copier</button><pre id="g-out"></pre></div>
+      <div class="field">
+        <span class="code-label">Appliquer et rendre persistant</span>
+        <div class="code"><button class="copy">Copier</button><pre><span class="cm"># 1. Coller la configuration</span>
+sudo nano /etc/nftables.conf
+<span class="cm"># 2. Vérifier la syntaxe sans rien appliquer</span>
+sudo nft -c -f /etc/nftables.conf
+<span class="cm"># 3. Appliquer</span>
+sudo nft -f /etc/nftables.conf
+<span class="cm"># 4. Recharger automatiquement au démarrage</span>
+sudo systemctl enable --now nftables
+sudo nft list ruleset</pre></div>
+      </div>
+      <p class="note">Le fichier commence par <code>flush ruleset</code> : il remplace toutes les règles existantes, y compris celles d'autres outils (Docker, fail2ban…).</p>
+      <p class="note">Sources : <a href="https://manpages.debian.org/trixie/nftables/nft.8.en.html" target="_blank" rel="noopener" style="color:var(--accent)">nft(8)</a> · <a href="https://www.rfc-editor.org/rfc/rfc4890" target="_blank" rel="noopener" style="color:var(--accent)">RFC 4890</a></p>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer>NetKit SIO · le kit réseau et système du labo · vibe codé avec Claude Code · licence MIT. Les calculs se font dans ton navigateur : aucune donnée n'est envoyée.</footer>
+
+<script src="../../assets/glossaire-data.js"></script>
+<script src="../../assets/netkit.js"></script>
+</body>
+</html>

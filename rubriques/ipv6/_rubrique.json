@@ -1,0 +1,8 @@
+{
+  "id": "ipv6",
+  "label": "IPv6",
+  "mark": "v6",
+  "color": "violet",
+  "desc": "Adressage 128 bits : EUI-64, vie privée et analyse d'adresses.",
+  "ordre": 20
+}

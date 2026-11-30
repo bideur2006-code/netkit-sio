@@ -1,0 +1,9 @@
+{
+  "id": "vpn",
+  "label": "VPN",
+  "mark": "⇄",
+  "color": "rose",
+  "desc": "Relier deux sites ou des postes nomades par un tunnel chiffré : IPsec sur pfSense et FortiGate.",
+  "ordre": 60,
+  "review": "À revoir"
+}

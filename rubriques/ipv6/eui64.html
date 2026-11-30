@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EUI-64 · NetKit SIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../assets/netkit.css">
+<script type="application/json" id="netkit-meta">
+{
+ "label": "EUI-64",
+ "glyph": "ff:fe",
+ "desc": "Fabrique l'identifiant d'interface à partir d'une MAC, ou retrouve la MAC cachée dans une adresse.",
+ "sample": "bc:24:11:12:34:56 → be24:11ff:fe12:3456",
+ "ordre": 10,
+ "see": [
+  [
+   "ipv6/anonymisation",
+   "Pourquoi la VM n'utilise pas la MAC, et comment repasser en EUI-64."
+  ],
+  [
+   "ipv6/analyse",
+   "Analyser l'adresse obtenue : type, forme compressée, sollicitation de nœud."
+  ]
+ ]
+}
+</script>
+</head>
+<body data-root="../../" data-page="ipv6/eui64">
+<div class="appbar"><div class="appbar-in">
+  <a class="back" id="backBtn" href="#accueil" hidden>← Retour</a>
+  <a class="brand" href="../../index.html" aria-label="NetKit SIO, accueil"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:var(--accent)"/><path d="M9.5 22.5V9.5L22.5 22.5V9.5" fill="none" style="stroke:var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><g style="fill:var(--accent-ink)"><circle cx="9.5" cy="22.5" r="3.1"/><circle cx="9.5" cy="9.5" r="3.1"/><circle cx="22.5" cy="22.5" r="3.1"/><circle cx="22.5" cy="9.5" r="3.1"/></g><g style="fill:var(--accent)"><circle cx="9.5" cy="22.5" r="1.2"/><circle cx="9.5" cy="9.5" r="1.2"/><circle cx="22.5" cy="22.5" r="1.2"/><circle cx="22.5" cy="9.5" r="1.2"/></g></svg><span>NetKit <b>SIO</b></span></a>
+  <nav class="crumbs" id="crumbs" aria-label="Fil d'Ariane"></nav>
+  <div class="gsearch" role="search">
+    <span class="ic" aria-hidden="true">⌕</span>
+    <input type="search" id="gsearch" placeholder="Rechercher…  ( / )" aria-label="Rechercher dans NetKit SIO" autocomplete="off" spellcheck="false">
+    <div class="gres" id="gres" hidden></div>
+  </div>
+</div></div>
+
+<main class="wrap">
+
+<section class="view" data-view="ipv6/eui64">
+  <header>
+    <span class="eyebrow">IPv6 · EUI-64</span>
+    <h1>Construire et déconstruire EUI-64</h1>
+    <p class="lede">Une adresse IPv6 = 64 bits de préfixe + 64 bits d'identifiant d'interface. Au format EUI-64 modifié (RFC 4291), cet identifiant est fabriqué à partir de l'adresse MAC.</p>
+    <div class="addrline" aria-label="Structure d'une adresse IPv6">
+      <span class="pfx">fe80:0000:0000:0000:</span><span class="iid">be24:11ff:fe12:3456</span>
+      <div class="lbls"><span>← préfixe (64 bits) : où l'adresse est valable</span><span>identifiant d'interface (64 bits) : qui est la machine →</span></div>
+    </div>
+  </header>
+
+  <div class="tools">
+    <div class="panel">
+      <div class="panel-head">
+        <span class="eyebrow">MAC → IPv6</span>
+        <h2>Construire</h2>
+        <p>Entre une adresse MAC, l'outil applique les étapes de la RFC 4291 (annexe A).</p>
+      </div>
+      <div class="field">
+        <label for="mac">Adresse MAC</label>
+        <input type="text" id="mac" value="bc:24:11:12:34:56" spellcheck="false" autocomplete="off">
+        <div class="chips">
+          <button class="chip" data-mac="bc:24:11:12:34:56">Proxmox</button>
+          <button class="chip" data-mac="52:54:00:12:34:56">QEMU/KVM</button>
+          <button class="chip" data-mac="08:00:27:ab:cd:ef">VirtualBox</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="pfx">Préfixe /64</label>
+        <input type="text" id="pfx" value="fe80::" spellcheck="false" autocomplete="off">
+        <div class="chips">
+          <button class="chip" data-pfx="fe80::">fe80:: (lien local)</button>
+          <button class="chip" data-pfx="fd12:3456:789a:aa::">fd12:3456:789a:aa:: (ULA)</button>
+        </div>
+      </div>
+      <div id="buildOut"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <span class="eyebrow">IPv6 → MAC</span>
+        <h2>Déconstruire</h2>
+        <p>Colle une adresse IPv6 : l'outil dit si elle est en EUI-64 et retrouve la MAC.</p>
+      </div>
+      <div class="field">
+        <label for="v6">Adresse IPv6</label>
+        <input type="text" id="v6" value="fe80::1859:9cfb:98cc:b758/64" spellcheck="false" autocomplete="off">
+        <div class="chips">
+          <button class="chip" data-v6="fe80::1859:9cfb:98cc:b758/64">stable-privacy</button>
+          <button class="chip" data-v6="fe80::be24:11ff:fe12:3456/64">EUI-64</button>
+          <button class="chip" data-v6="fd12:3456:789a:aa:be24:11ff:fe12:3456">SLAAC EUI-64</button>
+        </div>
+      </div>
+      <div id="revOut"></div>
+    </div>
+  </div>
+
+  <div class="legend" aria-label="Légende">
+    <span><i class="sw" style="background:var(--ins-bg);outline:1px solid var(--ins)"></i>ff:fe inséré (remplissage 48 → 64 bits)</span>
+    <span><i class="sw" style="background:var(--flip-bg);outline:1px solid var(--flip)"></i>octet dont le bit U/L (7e bit, valeur 0x02) est inversé</span>
+  </div>
+  <section class="cfg" aria-labelledby="euiRef">
+    <div class="panel-head"><span class="eyebrow">À retenir</span><h2 id="euiRef">Ce que disent les RFC</h2></div>
+    <dl class="kv">
+      <div><dt>Nom exact</dt><dd>EUI-64 modifié<span class="sub">IPv6 n'utilise pas l'EUI-64 de l'IEEE tel quel : la RFC 4291 inverse le bit U/L (« u »). Dans l'identifiant IPv6, u = 1 signifie portée universelle (tiré d'une MAC de constructeur) et u = 0 portée locale.</span></dd></div>
+      <div><dt>ff:fe</dt><dd>2 octets insérés<span class="sub">Pour une MAC de 48 bits, on insère 0xFF puis 0xFE entre les 3 premiers octets (identifiant du constructeur) et les 3 derniers. La RFC 4291 note que l'IEEE prévoit FF-FF pour une MAC-48, mais garde FF-FE.</span></dd></div>
+      <div><dt>Pourquoi inverser</dt><dd>identifiants manuels simples<span class="sub">Grâce à l'inversion, un administrateur peut écrire des identifiants locaux courts comme ::1 ou ::2 ; sans elle, il faudrait écrire 0200::1 (RFC 4291, §2.5.1).</span></dd></div>
+      <div><dt>MAC locale</dt><dd>bit U/L déjà à 1<span class="sub">Une MAC administrée localement (ex. 52:54:00 de QEMU, qui n'est pas un OUI enregistré à l'IEEE) a son bit U/L à 1 : une fois inversé, il passe à 0 et l'identifiant est de portée locale.</span></dd></div>
+      <div><dt>Recommandation actuelle</dt><dd>plus d'EUI-64 par défaut<span class="sub">La RFC 8064 (2017) demande de ne plus intégrer une adresse MAC stable dans l'identifiant par défaut, et d'utiliser à la place la RFC 7217 (stable-privacy). C'est pourquoi les systèmes récents n'utilisent plus l'EUI-64 sans réglage.</span></dd></div>
+    </dl>
+    <p class="note">Ta VM ne prend pas la MAC ? C'est l'anonymisation : voir <a href="../ipv6/anonymisation.html" style="color:var(--accent)">IPv6 › Anonymisation</a>.</p>
+    <p class="note">Sources : <a href="https://www.rfc-editor.org/rfc/rfc4291" target="_blank" rel="noopener" style="color:var(--accent)">RFC 4291 (§2.5.1 et annexe A)</a> · <a href="https://www.rfc-editor.org/rfc/rfc8064" target="_blank" rel="noopener" style="color:var(--accent)">RFC 8064</a> · <a href="https://www.rfc-editor.org/rfc/rfc7217" target="_blank" rel="noopener" style="color:var(--accent)">RFC 7217</a> · <a href="https://www.rfc-editor.org/rfc/rfc7136" target="_blank" rel="noopener" style="color:var(--accent)">RFC 7136 (bits u/g)</a></p>
+  </section>
+</section>
+
+</main>
+<footer>NetKit SIO · le kit réseau et système du labo · vibe codé avec Claude Code · licence MIT. Les calculs se font dans ton navigateur : aucune donnée n'est envoyée.</footer>
+
+<script src="../../assets/glossaire-data.js"></script>
+<script src="../../assets/netkit.js"></script>
+</body>
+</html>

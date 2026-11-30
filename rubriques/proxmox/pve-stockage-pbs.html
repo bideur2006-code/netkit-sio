@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ajouter un stockage PBS · NetKit SIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../assets/netkit.css">
+<script type="application/json" id="netkit-meta">
+{
+ "label": "Ajouter un stockage PBS",
+ "glyph": "+PBS",
+ "desc": "Déclarer un Proxmox Backup Server comme stockage dans Proxmox VE, et corriger « Connection timed out » et « fingerprint not verified ».",
+ "sample": "Datacenter → Stockage → Ajouter → Proxmox Backup Server",
+ "sub": "Proxmox VE",
+ "ordre": 10,
+ "see": [
+  [
+   "proxmox/multi-entreprise",
+   "Un compte et un namespace par entreprise, et l'erreur 403."
+  ],
+  [
+   "glossaire/linux-utiles",
+   "nc, tcpdump et ip route pour le diagnostic réseau."
+  ],
+  [
+   "filtrage/commandes",
+   "Vérifier qu'un pare-feu nftables ne bloque pas le port 8007."
+  ]
+ ]
+}
+</script>
+</head>
+<body data-root="../../" data-page="proxmox/pve-stockage-pbs">
+<div class="appbar"><div class="appbar-in">
+  <a class="back" id="backBtn" href="#accueil" hidden>← Retour</a>
+  <a class="brand" href="../../index.html" aria-label="NetKit SIO, accueil"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:var(--accent)"/><path d="M9.5 22.5V9.5L22.5 22.5V9.5" fill="none" style="stroke:var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><g style="fill:var(--accent-ink)"><circle cx="9.5" cy="22.5" r="3.1"/><circle cx="9.5" cy="9.5" r="3.1"/><circle cx="22.5" cy="22.5" r="3.1"/><circle cx="22.5" cy="9.5" r="3.1"/></g><g style="fill:var(--accent)"><circle cx="9.5" cy="22.5" r="1.2"/><circle cx="9.5" cy="9.5" r="1.2"/><circle cx="22.5" cy="22.5" r="1.2"/><circle cx="22.5" cy="9.5" r="1.2"/></g></svg><span>NetKit <b>SIO</b></span></a>
+  <nav class="crumbs" id="crumbs" aria-label="Fil d'Ariane"></nav>
+  <div class="gsearch" role="search">
+    <span class="ic" aria-hidden="true">⌕</span>
+    <input type="search" id="gsearch" placeholder="Rechercher…  ( / )" aria-label="Rechercher dans NetKit SIO" autocomplete="off" spellcheck="false">
+    <div class="gres" id="gres" hidden></div>
+  </div>
+</div></div>
+
+<main class="wrap">
+
+<section class="view" data-view="proxmox/pve-stockage-pbs">
+  <header>
+    <span class="eyebrow">Proxmox · Proxmox VE</span>
+    <h1>Ajouter un stockage PBS</h1>
+    <p class="lede">Pour que Proxmox VE envoie ses sauvegardes sur un Proxmox Backup Server, on déclare le PBS comme un stockage. Le PBS écoute en HTTPS sur le port 8007.</p>
+  </header>
+
+  <div class="tools">
+    <div class="panel">
+      <div class="panel-head"><span class="eyebrow">Dans Proxmox VE</span><h2>Datacenter → Stockage → Ajouter → Proxmox Backup Server</h2></div>
+      <dl class="kv">
+        <div><dt>ID</dt><dd>nom libre<span class="sub">Nom du stockage côté Proxmox VE (ex. BACKUP).</span></dd></div>
+        <div><dt>Serveur</dt><dd>IP du PBS<span class="sub">Une adresse que le nœud Proxmox VE arrive à joindre sur le port 8007.</span></dd></div>
+        <div><dt>Nom d'utilisateur</dt><dd>root@pam<span class="sub">Ou un utilisateur créé sur le PBS, toujours avec son domaine (@pam ou @pbs).</span></dd></div>
+        <div><dt>Datastore</dt><dd>nom exact<span class="sub">Le datastore doit déjà exister sur le PBS (Datastore → Add Datastore).</span></dd></div>
+        <div><dt>Fingerprint</dt><dd>empreinte SHA-256 du certificat<span class="sub">Sur le PBS : Dashboard → Show Fingerprint. Obligatoire avec le certificat auto-signé d'origine.</span></dd></div>
+      </dl>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><span class="eyebrow">Récupérer l'empreinte</span><h2>Depuis un terminal</h2></div>
+      <div class="field">
+        <span class="code-label">Sur le PBS lui-même</span>
+        <div class="code"><button class="copy">Copier</button><pre>proxmox-backup-manager cert info | grep Fingerprint</pre></div>
+      </div>
+      <div class="field">
+        <span class="code-label">Depuis une autre machine</span>
+        <div class="code"><button class="copy">Copier</button><pre>echo | openssl s_client -connect &lt;IP-PBS&gt;:8007 2&gt;/dev/null | openssl x509 -noout -fingerprint -sha256</pre></div>
+      </div>
+      <p class="note">Les deux doivent donner la même empreinte. Si elles diffèrent, ce n'est pas le même serveur en face.</p>
+    </div>
+  </div>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Erreurs</span><h2>Ce que veulent dire les messages</h2></div>
+    <div class="tablewrap"><table class="modes plain">
+      <thead><tr><th>Message</th><th>Cause</th><th>Que faire</th></tr></thead>
+      <tbody>
+        <tr><td><code>500 Can't connect to &lt;IP&gt;:8007 (Connection timed out)</code></td><td>Le nœud Proxmox VE n'arrive pas à joindre le port 8007. Souvent : PVE et PBS sur deux réseaux différents, et un routeur ou pare-feu entre les deux qui laisse passer le ping mais pas le 8007.</td><td>Tester depuis le shell du nœud (ci-dessous). Ouvrir TCP 8007 sur le pare-feu, ou mettre le PBS sur le même réseau que le PVE avec une deuxième carte.</td></tr>
+        <tr class="target"><td><code>fingerprint '…' not verified, abort!</code></td><td>Le PVE joint bien le PBS, mais le champ Fingerprint est vide ou ne correspond pas au certificat présenté.</td><td>Coller dans le champ Fingerprint l'empreinte affichée dans le message, après avoir vérifié qu'elle est la même que sur le PBS.</td></tr>
+        <tr><td><code>error listing snapshots - 403 Forbidden (500)</code></td><td>Le compte du stockage n'a pas de droits à l'endroit listé : souvent, champ Namespace vide alors que le compte n'a de droits que sur un namespace.</td><td>Mettre le namespace dans le stockage (<code>pvesm set &lt;stockage&gt; --namespace &lt;ns&gt;</code>). Voir <a href="../proxmox/multi-entreprise.html" style="color:var(--accent)">Un utilisateur par entreprise</a>.</td></tr>
+        <tr><td>Liste des datastores vide</td><td>Aucun datastore sur le PBS, ou l'utilisateur n'a pas les droits dessus.</td><td>Créer le datastore, ou donner le rôle DatastoreBackup à l'utilisateur (Datastore → Permissions).</td></tr>
+      </tbody>
+    </table></div>
+    <div class="field">
+      <span class="code-label">Diagnostic depuis le shell du nœud Proxmox VE</span>
+      <div class="code"><button class="copy">Copier</button><pre><span class="cm"># le PBS répond-il ? (route)</span>
+ping -c3 &lt;IP-PBS&gt;
+<span class="cm"># le port 8007 passe-t-il ? (200 = oui, 000 + timeout = bloqué)</span>
+curl -k -m5 https://&lt;IP-PBS&gt;:8007/ -o /dev/null -w "%{http_code}\n"
+<span class="cm"># par où part le trafic</span>
+ip route get &lt;IP-PBS&gt;</pre></div>
+    </div>
+    <div class="field">
+      <span class="code-label">Sur le PBS, pendant le curl : la demande arrive-t-elle ?</span>
+      <div class="code"><button class="copy">Copier</button><pre>tcpdump -ni any tcp port 8007</pre></div>
+      <p class="note">Aucune ligne pendant le curl : la demande est bloquée avant le PBS (routeur, pare-feu). Des lignes [S] sans réponse qui revient : le retour part par un autre chemin, vérifier <code>ip route</code> sur le PBS.</p>
+    </div>
+    <p class="note">Sources : <a href="https://pve.proxmox.com/wiki/Storage:_Proxmox_Backup_Server" target="_blank" rel="noopener" style="color:var(--accent)">Proxmox VE : Storage Proxmox Backup Server</a> · <a href="https://pbs.proxmox.com/docs/" target="_blank" rel="noopener" style="color:var(--accent)">Documentation PBS</a></p>
+  </section>
+</section>
+
+</main>
+<footer>NetKit SIO · le kit réseau et système du labo · vibe codé avec Claude Code · licence MIT. Les calculs se font dans ton navigateur : aucune donnée n'est envoyée.</footer>
+
+<script src="../../assets/glossaire-data.js"></script>
+<script src="../../assets/netkit.js"></script>
+</body>
+</html>

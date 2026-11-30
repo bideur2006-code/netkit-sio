@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anonymisation · NetKit SIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../assets/netkit.css">
+<script type="application/json" id="netkit-meta">
+{
+ "label": "Anonymisation",
+ "glyph": "2→0",
+ "desc": "Stable-privacy, adresses temporaires et comment les désactiver selon le gestionnaire réseau.",
+ "sample": "addr_gen_mode = 0",
+ "ordre": 20,
+ "see": [
+  [
+   "ipv6/gestionnaire-reseau",
+   "Savoir quel onglet suivre : quel programme gère l'interface."
+  ],
+  [
+   "ipv6/eui64",
+   "Vérifier que l'adresse obtenue vient bien de la MAC."
+  ]
+ ]
+}
+</script>
+</head>
+<body data-root="../../" data-page="ipv6/anonymisation">
+<div class="appbar"><div class="appbar-in">
+  <a class="back" id="backBtn" href="#accueil" hidden>← Retour</a>
+  <a class="brand" href="../../index.html" aria-label="NetKit SIO, accueil"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:var(--accent)"/><path d="M9.5 22.5V9.5L22.5 22.5V9.5" fill="none" style="stroke:var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><g style="fill:var(--accent-ink)"><circle cx="9.5" cy="22.5" r="3.1"/><circle cx="9.5" cy="9.5" r="3.1"/><circle cx="22.5" cy="22.5" r="3.1"/><circle cx="22.5" cy="9.5" r="3.1"/></g><g style="fill:var(--accent)"><circle cx="9.5" cy="22.5" r="1.2"/><circle cx="9.5" cy="9.5" r="1.2"/><circle cx="22.5" cy="22.5" r="1.2"/><circle cx="22.5" cy="9.5" r="1.2"/></g></svg><span>NetKit <b>SIO</b></span></a>
+  <nav class="crumbs" id="crumbs" aria-label="Fil d'Ariane"></nav>
+  <div class="gsearch" role="search">
+    <span class="ic" aria-hidden="true">⌕</span>
+    <input type="search" id="gsearch" placeholder="Rechercher…  ( / )" aria-label="Rechercher dans NetKit SIO" autocomplete="off" spellcheck="false">
+    <div class="gres" id="gres" hidden></div>
+  </div>
+</div></div>
+
+<main class="wrap">
+
+<section class="view" data-view="ipv6/anonymisation">
+  <header>
+    <span class="eyebrow">IPv6 · Vie privée</span>
+    <h1>Anonymisation des adresses IPv6</h1>
+    <p class="lede">Trois façons de fabriquer l'identifiant d'interface. Seule la première laisse voir la MAC.</p>
+  </header>
+
+  <div class="three">
+    <div class="panel"><span class="badge flip" style="align-self:flex-start">EUI-64</span><h3>Dérivé de la MAC</h3><p>Identique sur tous les réseaux. Contient <code>ff:fe</code>. Permet de suivre la machine partout.</p></div>
+    <div class="panel"><span class="badge" style="align-self:flex-start">RFC 7217</span><h3>Stable-privacy</h3><p>Hachage d'un secret local, du préfixe et de l'interface. Stable sur un réseau, différent sur un autre.</p></div>
+    <div class="panel"><span class="badge" style="align-self:flex-start">RFC 8981</span><h3>Adresses temporaires</h3><p>Aléatoires, renouvelées régulièrement, utilisées pour les connexions sortantes. Flag <code>temporary</code> dans <code>ip a</code>.</p></div>
+  </div>
+
+  <section class="cfg" aria-labelledby="cfgTitle">
+    <div class="panel-head">
+      <span class="eyebrow">Configuration Linux</span>
+      <h2 id="cfgTitle">Désactiver stable-privacy et passer en EUI-64</h2>
+    </div>
+    <p>Le noyau choisit la méthode de fabrication de l'identifiant grâce au paramètre <code>addr_gen_mode</code> de chaque interface. Mais si un gestionnaire réseau (NetworkManager, systemd-networkd) pilote l'interface, c'est lui qui impose son propre réglage : il faut alors le changer chez lui.</p>
+
+    <div class="tablewrap">
+      <table class="modes">
+        <thead><tr><th>Valeur</th><th>Mode</th><th>Identifiant obtenu</th></tr></thead>
+        <tbody>
+          <tr class="target"><td>0</td><td>EUI-64</td><td>Dérivé de la MAC, contient <code>ff:fe</code>.</td></tr>
+          <tr><td>1</td><td>Aucun lien local</td><td>Le noyau ne crée pas d'adresse <code>fe80</code> (un autre programme s'en charge, ex. dhcpcd ou NetworkManager). Les adresses SLAAC du noyau restent en EUI-64.</td></tr>
+          <tr><td>2</td><td>stable-privacy (RFC 7217)</td><td>Hachage d'un secret <code>stable_secret</code> + préfixe + interface. Stable sur un réseau, différent d'un réseau à l'autre.</td></tr>
+          <tr><td>3</td><td>random</td><td>Comme 2, mais avec un secret aléatoire si <code>stable_secret</code> n'est pas défini.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ifacebar">
+      <label for="iface-anon">Nom de ton interface réseau</label>
+      <input type="text" id="iface-anon" class="iface-input" value="eth0" spellcheck="false" autocomplete="off">
+      <span class="note">Les commandes ci-dessous utilisent ce nom (surligné). Pour le trouver : <code>ip link</code> ou <code>ip a</code>. Exemples : <code>eth0</code>, <code>ens18</code>, <code>enp0s3</code>, <code>wlan0</code>.</span>
+    </div>
+
+    <div class="check">
+      <div class="field">
+        <span class="code-label">1. Voir le mode actuel</span>
+        <div class="code"><button class="copy">Copier</button><pre>sudo sysctl net.ipv6.conf.<span class="iface" title="Nom de ton interface réseau">eth0</span>.addr_gen_mode</pre></div>
+        <p class="note"><code>sysctl</code> est dans <code>/usr/sbin</code> : sans <code>sudo</code>, Debian répond « commande introuvable ».</p>
+      </div>
+      <div class="field">
+        <span class="code-label">2. Savoir qui gère l'interface</span>
+        <div class="code"><button class="copy">Copier</button><pre>systemctl is-active NetworkManager systemd-networkd networking</pre></div>
+        <p class="note">Plusieurs « active » ? Utilise le script complet : <a href="../ipv6/gestionnaire-reseau.html" style="color:var(--accent)">IPv6 › Gestionnaire réseau</a>.</p>
+      </div>
+    </div>
+<p class="note">Le service qui répond <code>active</code> indique l'onglet à suivre. <code>networking</code> correspond à ifupdown (<code>/etc/network/interfaces</code>), le cas par défaut sur Debian 13 sans bureau. <strong>Attention :</strong> si ifupdown a lancé <code>dhcpcd</code> (Debian 13 neuve), c'est l'onglet dhcpcd qu'il faut suivre.</p>
+
+    <div class="tabs" role="tablist" aria-label="Gestionnaire réseau">
+      <button class="tab" role="tab" id="t-ifup" aria-controls="p-ifup" aria-selected="true">ifupdown + sysctl</button>
+      <button class="tab" role="tab" id="t-dh" aria-controls="p-dh" aria-selected="false">dhcpcd</button>
+      <button class="tab" role="tab" id="t-nm" aria-controls="p-nm" aria-selected="false">NetworkManager</button>
+      <button class="tab" role="tab" id="t-nd" aria-controls="p-nd" aria-selected="false">systemd-networkd</button>
+      <button class="tab" role="tab" id="t-np" aria-controls="p-np" aria-selected="false">Netplan</button>
+    </div>
+
+    <div class="tabpanel" role="tabpanel" id="p-ifup" aria-labelledby="t-ifup">
+      <p class="when">Pour <code>networking</code> actif (Debian classique). <span class="tag">Debian</span></p>
+      <div class="field">
+        <span class="code-label">/etc/sysctl.d/90-ipv6-eui64.conf (fichier à créer)</span>
+        <div class="code"><button class="copy">Copier</button><pre><span class="cm"># Crée le fichier s'il n'existe pas et l'ouvre : colle le contenu ci-dessous, puis Ctrl+O, Entrée, Ctrl+X</span>
+sudo nano /etc/sysctl.d/90-ipv6-eui64.conf</pre></div>
+        <div class="code"><button class="copy">Copier</button><pre><span class="cm"># Construire l'identifiant d'interface à partir de la MAC (EUI-64)
+# 0 = EUI-64 | 1 = aucun | 2 = stable-privacy | 3 = random</span>
+net.ipv6.conf.default.addr_gen_mode = 0
+net.ipv6.conf.<span class="iface" title="Nom de ton interface réseau">eth0</span>.addr_gen_mode = 0
+<span class="cm"># Pas d'adresses temporaires aléatoires (RFC 8981, ex-RFC 4941)</span>
+net.ipv6.conf.default.use_tempaddr = 0
+net.ipv6.conf.<span class="iface" title="Nom de ton interface réseau">eth0</span>.use_tempaddr = 0</pre></div>
+      </div>
+      <div class="field">
+        <span class="code-label">Pourquoi deux lignes : default et le nom de l'interface ?</span>
+        <div class="tablewrap">
+          <table class="modes plain">
+            <thead><tr><th>Ligne</th><th>Ce qu'elle règle</th></tr></thead>
+            <tbody>
+              <tr><td><code>net.ipv6.conf.<span class="iface" title="Nom de ton interface réseau">eth0</span>.…</code></td><td>L'interface <strong>telle qu'elle existe maintenant</strong>.</td></tr>
+              <tr><td><code>net.ipv6.conf.default.…</code></td><td>Le <strong>modèle</strong> que le noyau copie dans chaque <strong>nouvelle</strong> interface au moment où elle apparaît. Il ne modifie pas une interface déjà présente.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">La documentation du noyau précise que les valeurs de <code>default</code> s'appliquent « lors de la création de nouvelles interfaces ». La ligne avec le nom règle l'interface déjà présente. Sur un système avec systemd, <code>systemd-sysctl</code> réapplique aussi les clés <code>net.ipv6.conf.*</code> à chaque interface au moment où elle apparaît. Avec les deux lignes, l'interface actuelle est couverte, et toute interface ajoutée plus tard (deuxième carte, VLAN, pont) naît directement en EUI-64.</p>
+        <p class="note">La documentation du noyau ne décrit pas l'effet de <code>net.ipv6.conf.all.addr_gen_mode</code> : on s'en tient donc à <code>default</code> + le nom de l'interface, dont l'effet est documenté.</p>
+      </div>
+      <div class="field">
+        <span class="code-label">Appliquer (depuis la console de la machine, pas en SSH)</span>
+        <div class="code"><button class="copy">Copier</button><pre>sudo sysctl --system
+sudo ip link set <span class="iface" title="Nom de ton interface réseau">eth0</span> down
+sudo ip link set <span class="iface" title="Nom de ton interface réseau">eth0</span> up
+sudo systemctl restart networking
+ip -6 addr show <span class="iface" title="Nom de ton interface réseau">eth0</span></pre></div>
+      </div>
+      <p class="callout">Changer <code>addr_gen_mode</code> ne régénère pas une adresse déjà en place : il faut faire tomber puis remonter l'interface. Si l'ancienne adresse <code>fe80::</code> reste là, redémarre la VM : ça prouve aussi que le réglage est persistant. Si un autre fichier de <code>/etc/sysctl.d/</code> règle la même clé, c'est le fichier dont le nom vient en dernier dans l'ordre alphabétique qui l'emporte. Si la valeur relue est <code>1</code>, un autre programme (dhcpcd, NetworkManager) fabrique les adresses : passe à son onglet.</p>
+    </div>
+
+    <div class="tabpanel" role="tabpanel" id="p-dh" aria-labelledby="t-dh" hidden>
+      <p class="when">Pour une interface en <code>inet dhcp</code> sous ifupdown, quand le client DHCP est <code>dhcpcd</code>. C'est le cas d'une Debian 13 installée neuve (paquet <code>dhcpcd-base</code>). <span class="tag">Debian 13</span></p>
+      <div class="field">
+        <span class="code-label">Vérifier que dhcpcd tourne et voir son réglage</span>
+        <div class="code"><button class="copy">Copier</button><pre>ps -eo comm | grep -x dhcpcd
+grep -E '^[[:space:]]*slaac' /etc/dhcpcd.conf</pre></div>
+      </div>
+      <div class="steps">
+        <div class="step"><span class="n">01</span><div class="body"><span class="t">dhcpcd ne s'occupe pas que de l'IPv4. Sur Linux, il passe <code>addr_gen_mode</code> de l'interface à <code>1</code> : le noyau ne crée plus l'adresse <code>fe80</code>.</span></div></div>
+        <div class="step"><span class="n">02</span><div class="body"><span class="t">Quand il traite lui-même les annonces de routeur (comportement par défaut), il remet aussi <code>accept_ra</code> et <code>autoconf</code> du noyau à <code>0</code>.</span></div></div>
+        <div class="step"><span class="n">03</span><div class="body"><span class="t">Il fabrique alors lui-même le <code>fe80</code> et les adresses SLAAC, avec la méthode choisie par l'option <code>slaac</code> : <code>private</code> = RFC 7217 (sans la MAC), <code>hwaddr</code> = EUI-64 (avec la MAC). Le fichier livré par Debian contient <code>slaac private</code>.</span></div></div>
+      </div>
+      <p class="callout">Conséquence : le fichier sysctl de l'onglet ifupdown n'a aucun effet tant que dhcpcd tourne, et <code>sysctl … addr_gen_mode</code> affiche <code>1</code>. C'est normal.</p>
+      <div class="field">
+        <span class="code-label">/etc/dhcpcd.conf : remplacer la ligne slaac private</span>
+        <div class="code"><button class="copy">Copier</button><pre><span class="cm"># Identifiant d'interface construit à partir de la MAC (EUI-64)
+# au lieu de RFC 7217 (slaac private). S'applique au fe80 et aux adresses SLAAC.</span>
+slaac hwaddr</pre></div>
+      </div>
+      <div class="field">
+        <span class="code-label">Appliquer (depuis la console de la machine)</span>
+        <div class="code"><button class="copy">Copier</button><pre>sudo nano /etc/dhcpcd.conf
+sudo reboot</pre></div>
+        <p class="note">Le redémarrage est conseillé : arrêter puis relancer dhcpcd peut laisser les anciennes adresses <code>fe80</code> et SLAAC en place.</p>
+      </div>
+      <div class="field">
+        <span class="code-label">Vérifier</span>
+        <div class="code"><button class="copy">Copier</button><pre>ip -6 addr show <span class="iface" title="Nom de ton interface réseau">eth0</span></pre></div>
+        <p class="note">Le <code>fe80</code> et l'adresse autoconfigurée doivent contenir <code>ff:fe</code> au milieu. Les lignes <code>accept_ra</code> et <code>autoconf</code> de <code>/etc/network/interfaces</code> ne servent plus : c'est dhcpcd qui traite les annonces de routeur.</p>
+      </div>
+      <p class="note">Sources : <a href="https://manpages.debian.org/trixie/dhcpcd-base/dhcpcd.conf.5.en.html" target="_blank" rel="noopener" style="color:var(--accent)">dhcpcd.conf(5)</a> · <a href="https://github.com/NetworkConfiguration/dhcpcd/blob/master/src/if-linux.c" target="_blank" rel="noopener" style="color:var(--accent)">code source dhcpcd (if-linux.c)</a> · <a href="https://github.com/NetworkConfiguration/dhcpcd/blob/master/src/ipv6.c" target="_blank" rel="noopener" style="color:var(--accent)">code source dhcpcd (ipv6.c)</a> · <a href="https://lists.debian.org/debian-devel/2025/10/msg00201.html" target="_blank" rel="noopener" style="color:var(--accent)">debian-devel, oct. 2025</a> · <a href="https://gnats.netbsd.org/59677" target="_blank" rel="noopener" style="color:var(--accent)">NetBSD PR 59677</a></p>
+    </div>
+
+    <div class="tabpanel" role="tabpanel" id="p-nm" aria-labelledby="t-nm" hidden>
+      <p class="when">Pour <code>NetworkManager</code> actif. NetworkManager écrase le sysctl : le fichier de l'onglet précédent n'aurait aucun effet.</p>
+      <div class="field">
+        <span class="code-label">Trouver le nom de la connexion</span>
+        <div class="code"><button class="copy">Copier</button><pre>nmcli -t -f NAME,DEVICE con show --active</pre></div>
+      </div>
+      <div class="field">
+        <span class="code-label">Passer en EUI-64 (remplace le nom de connexion)</span>
+        <div class="code"><button class="copy">Copier</button><pre>sudo nmcli con mod "Wired connection 1" ipv6.addr-gen-mode eui64
+sudo nmcli con mod "Wired connection 1" ipv6.ip6-privacy 0
+sudo nmcli con down "Wired connection 1"; sudo nmcli con up "Wired connection 1"</pre></div>
+      </div>
+      <p class="note">Les réglages sont enregistrés dans le profil de connexion, sous <code>/etc/NetworkManager/system-connections/</code>. Ils sont donc persistants.</p>
+    </div>
+
+    <div class="tabpanel" role="tabpanel" id="p-nd" aria-labelledby="t-nd" hidden>
+      <p class="when">Pour <code>systemd-networkd</code> actif.</p>
+      <div class="field">
+        <span class="code-label">/etc/systemd/network/10-<span class="iface" title="Nom de ton interface réseau">eth0</span>.network</span>
+        <div class="code"><button class="copy">Copier</button><pre>[Match]
+Name=<span class="iface" title="Nom de ton interface réseau">eth0</span>
+
+[Network]
+DHCP=ipv4
+<span class="cm"># Lien local fabriqué à partir de la MAC</span>
+IPv6LinkLocalAddressGenerationMode=eui64
+IPv6AcceptRA=yes
+IPv6PrivacyExtensions=no
+
+[IPv6AcceptRA]
+<span class="cm"># Adresse autoconfigurée (SLAAC) aussi en EUI-64</span>
+Token=eui64</pre></div>
+      </div>
+      <div class="code"><button class="copy">Copier</button><pre>sudo systemctl restart systemd-networkd
+ip -6 addr show <span class="iface" title="Nom de ton interface réseau">eth0</span></pre></div>
+    </div>
+
+    <div class="tabpanel" role="tabpanel" id="p-np" aria-labelledby="t-np" hidden>
+      <p class="when">Pour une machine Ubuntu configurée par Netplan (fichiers dans <code>/etc/netplan/</code>).</p>
+      <div class="field">
+        <span class="code-label">/etc/netplan/01-<span class="iface" title="Nom de ton interface réseau">eth0</span>.yaml</span>
+        <div class="code"><button class="copy">Copier</button><pre>network:
+  version: 2
+  ethernets:
+    <span class="iface" title="Nom de ton interface réseau">eth0</span>:
+      dhcp4: true
+      accept-ra: true
+      ipv6-privacy: false
+      ipv6-address-generation: eui64</pre></div>
+      </div>
+      <div class="code"><button class="copy">Copier</button><pre>sudo netplan apply
+ip -6 addr show <span class="iface" title="Nom de ton interface réseau">eth0</span></pre></div>
+    </div>
+  </section>
+
+  <section class="cfg" aria-labelledby="whyTitle">
+    <div class="panel-head">
+      <span class="eyebrow">Explication</span>
+      <h2 id="whyTitle">Pourquoi stable-privacy est activé par défaut</h2>
+    </div>
+    <p>Une MAC ne change jamais. Avec EUI-64, la même fin d'adresse suit la machine sur tous les réseaux : n'importe quel site peut la reconnaître d'un réseau à l'autre, et les trois premiers octets (l'OUI) révèlent le fabricant de la carte réseau. Ici <code>bc:24:11</code> désigne Proxmox. Le mode stable-privacy (RFC 7217) garde une adresse stable sur un réseau donné sans exposer la MAC. Les adresses temporaires (RFC 8981, qui remplace la RFC 4941) changent en plus régulièrement pour les connexions sortantes.</p>
+    <p class="note">Sources : <a href="https://www.kernel.org/doc/Documentation/networking/ip-sysctl.rst" target="_blank" rel="noopener" style="color:var(--accent)">ip-sysctl (noyau Linux)</a> · <a href="https://www.freedesktop.org/software/systemd/man/latest/sysctl.d.html" target="_blank" rel="noopener" style="color:var(--accent)">sysctl.d(5)</a> · <a href="https://networkmanager.dev/docs/api/latest/settings-ipv6.html" target="_blank" rel="noopener" style="color:var(--accent)">NetworkManager ipv6</a> · <a href="https://manpages.debian.org/trixie/systemd/systemd.network.5.en.html" target="_blank" rel="noopener" style="color:var(--accent)">systemd.network(5)</a> · <a href="https://netplan.readthedocs.io/en/stable/netplan-yaml/" target="_blank" rel="noopener" style="color:var(--accent)">Netplan</a> · <a href="https://www.rfc-editor.org/rfc/rfc7217" target="_blank" rel="noopener" style="color:var(--accent)">RFC 7217</a> · <a href="https://www.rfc-editor.org/rfc/rfc8981" target="_blank" rel="noopener" style="color:var(--accent)">RFC 8981</a> · <a href="https://www.rfc-editor.org/rfc/rfc8064" target="_blank" rel="noopener" style="color:var(--accent)">RFC 8064</a></p>
+  </section>
+</section>
+
+</main>
+<footer>NetKit SIO · le kit réseau et système du labo · vibe codé avec Claude Code · licence MIT. Les calculs se font dans ton navigateur : aucune donnée n'est envoyée.</footer>
+
+<script src="../../assets/glossaire-data.js"></script>
+<script src="../../assets/netkit.js"></script>
+</body>
+</html>

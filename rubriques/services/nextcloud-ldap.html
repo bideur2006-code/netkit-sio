@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LDAP : changer l'IP · NetKit SIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../assets/netkit.css">
+<script type="application/json" id="netkit-meta">
+{
+ "label": "LDAP : changer l'IP",
+ "glyph": "LDAP",
+ "desc": "Changer uniquement l'adresse du serveur LDAP/AD, tester la connexion, comprendre « No LDAP Host given! ».",
+ "sample": "occ ldap:set-config s01 ldapHost \"192.168.60.11\"",
+ "sub": "Nextcloud",
+ "ordre": 10,
+ "see": [
+  [
+   "glossaire/linux-utiles",
+   "Tester le port LDAP (nc -zv) et la résolution DNS."
+  ]
+ ]
+}
+</script>
+</head>
+<body data-root="../../" data-page="services/nextcloud-ldap">
+<div class="appbar"><div class="appbar-in">
+  <a class="back" id="backBtn" href="#accueil" hidden>← Retour</a>
+  <a class="brand" href="../../index.html" aria-label="NetKit SIO, accueil"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:var(--accent)"/><path d="M9.5 22.5V9.5L22.5 22.5V9.5" fill="none" style="stroke:var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><g style="fill:var(--accent-ink)"><circle cx="9.5" cy="22.5" r="3.1"/><circle cx="9.5" cy="9.5" r="3.1"/><circle cx="22.5" cy="22.5" r="3.1"/><circle cx="22.5" cy="9.5" r="3.1"/></g><g style="fill:var(--accent)"><circle cx="9.5" cy="22.5" r="1.2"/><circle cx="9.5" cy="9.5" r="1.2"/><circle cx="22.5" cy="22.5" r="1.2"/><circle cx="22.5" cy="9.5" r="1.2"/></g></svg><span>NetKit <b>SIO</b></span></a>
+  <nav class="crumbs" id="crumbs" aria-label="Fil d'Ariane"></nav>
+  <div class="gsearch" role="search">
+    <span class="ic" aria-hidden="true">⌕</span>
+    <input type="search" id="gsearch" placeholder="Rechercher…  ( / )" aria-label="Rechercher dans NetKit SIO" autocomplete="off" spellcheck="false">
+    <div class="gres" id="gres" hidden></div>
+  </div>
+</div></div>
+
+<main class="wrap">
+
+<section class="view" data-view="services/nextcloud-ldap">
+  <header>
+    <span class="eyebrow">Services · Nextcloud</span>
+    <h1>Changer l'IP du serveur LDAP</h1>
+    <p class="lede">Modifier uniquement l'adresse du serveur LDAP/AD utilisé par Nextcloud, sans toucher au reste de la configuration (DN, mot de passe, filtres).</p>
+  </header>
+
+  <div class="ifacebar">
+    <label for="ldap-ip">Nouvelle IP du serveur LDAP</label>
+    <input type="text" id="ldap-ip" value="192.168.60.11" spellcheck="false" autocomplete="off">
+    <label for="ldap-pfx">Préfixe de config</label>
+    <input type="text" id="ldap-pfx" value="s01" spellcheck="false" autocomplete="off" style="width:90px">
+    <span class="note">Les commandes ci-dessous utilisent ces valeurs (surlignées). Garde le même format que l'actuel : IP seule, ou <code>ldaps://IP</code> si la connexion est en LDAPS.</span>
+  </div>
+
+  <div class="check">
+    <div class="field">
+      <span class="code-label">1. Voir l'hôte actuel</span>
+      <div class="code"><button class="copy">Copier</button><pre><span class="cm"># toutes les configs LDAP (pour trouver le préfixe : s01, s02…)</span>
+sudo -u www-data php /var/www/nextcloud/occ ldap:show-config
+<span class="cm"># seulement les lignes « host » de la config</span>
+sudo -u www-data php /var/www/nextcloud/occ ldap:show-config <span class="ldappfx">s01</span> | grep -i host</pre></div>
+    </div>
+    <div class="field">
+      <span class="code-label">2. Changer uniquement l'IP</span>
+      <div class="code"><button class="copy">Copier</button><pre>sudo -u www-data php /var/www/nextcloud/occ ldap:set-config <span class="ldappfx">s01</span> ldapHost "<span class="ldapip">192.168.60.11</span>"</pre></div>
+      <p class="note">Le port est une autre clé (<code>ldapPort</code> : 389 en LDAP, 636 en LDAPS) : il ne change pas. Serveur de secours éventuel : <code>ldapBackupHost</code>.</p>
+    </div>
+    <div class="field">
+      <span class="code-label">3. Tester la connexion</span>
+      <div class="code"><button class="copy">Copier</button><pre>sudo -u www-data php /var/www/nextcloud/occ ldap:test-config <span class="ldappfx">s01</span></pre></div>
+      <p class="note">Réussite : <code>The configuration is valid and the connection could be established!</code></p>
+    </div>
+    <div class="field">
+      <span class="code-label">Par l'interface web</span>
+      <p class="note">Administration → Intégration LDAP/AD → onglet <strong>Serveur</strong> → champ <strong>Hôte</strong>, puis « Tester la configuration ».</p>
+    </div>
+  </div>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Exemple réel</span><h2>Sortie de show-config</h2></div>
+    <div class="code"><pre>| ldapBackgroundHost |              |
+| ldapBackupHost     |              |
+| ldapHost           | 192.168.60.11  |</pre></div>
+    <p class="note">Relevé le 27/11/2026 sur mon serveur, config <code>s01</code>.</p>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Journal</span><h2>Erreur « No LDAP Host given! »</h2></div>
+    <div class="code"><pre>POST /ocs/v2.php/apps/user_ldap/api/v1/wizard/s01/guessPortAndTLS
+Configuration Error (prefix s01): No LDAP Host given!
+Hint: Le champ obligatoire "LDAP Host" n'est pas renseigné</pre></div>
+    <dl class="kv">
+      <div><dt>Sens</dt><dd>champ Hôte vide<span class="sub">L'assistant LDAP de l'interface web a tenté de deviner le port et le TLS alors que l'hôte n'était pas rempli. Avertissement (niveau 2), pas un plantage.</span></dd></div>
+      <div><dt>Vérifier</dt><dd>ldap:show-config<span class="sub">Si ldapHost est vide, le remplir avec ldap:set-config (étape 2).</span></dd></div>
+      <div><dt>Config en trop</dt><dd>occ ldap:delete-config &lt;préfixe&gt;<span class="sub">Supprime une configuration LDAP vide ou inutile.</span></dd></div>
+      <div><dt>LDAP inutilisé</dt><dd>occ app:disable user_ldap<span class="sub">Désactive complètement l'application LDAP.</span></dd></div>
+    </dl>
+    <p class="callout">Même journal : <code>Request used 125.8 MB of memory. Memory limit: 128M</code> → la limite PHP est trop basse. Mettre <code>memory_limit = 512M</code> dans le <code>php.ini</code> de PHP-FPM, puis redémarrer <code>php8.x-fpm</code>.</p>
+    <p class="note">Toutes les commandes <code>occ</code> se lancent en tant que <code>www-data</code>. Journal : <code>/var/www/nextcloud/data/nextcloud.log</code>.</p>
+  </section>
+</section>
+
+</main>
+<footer>NetKit SIO · le kit réseau et système du labo · vibe codé avec Claude Code · licence MIT. Les calculs se font dans ton navigateur : aucune donnée n'est envoyée.</footer>
+
+<script src="../../assets/glossaire-data.js"></script>
+<script src="../../assets/netkit.js"></script>
+</body>
+</html>

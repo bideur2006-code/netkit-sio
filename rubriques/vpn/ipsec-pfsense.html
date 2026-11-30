@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>pfSense : Remote Gateway · NetKit SIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../assets/netkit.css">
+<script type="application/json" id="netkit-meta">
+{
+ "label": "pfSense : Remote Gateway",
+ "glyph": "P1",
+ "desc": "Quelle adresse mettre en face, et pourquoi 0.0.0.0 impose Start Action None, un identifiant sans IP et pas de VTI.",
+ "sample": "Remote Gateway = IP WAN de l'autre pfSense",
+ "sub": "IPsec",
+ "ordre": 10,
+ "see": [
+  [
+   "vpn/ipsec-fortigate",
+   "Le même tunnel côté FortiGate."
+  ],
+  [
+   "ipv4/sous-reseau",
+   "Vérifier que les deux LAN ne se chevauchent pas."
+  ]
+ ]
+}
+</script>
+</head>
+<body data-root="../../" data-page="vpn/ipsec-pfsense">
+<div class="appbar"><div class="appbar-in">
+  <a class="back" id="backBtn" href="#accueil" hidden>← Retour</a>
+  <a class="brand" href="../../index.html" aria-label="NetKit SIO, accueil"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:var(--accent)"/><path d="M9.5 22.5V9.5L22.5 22.5V9.5" fill="none" style="stroke:var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><g style="fill:var(--accent-ink)"><circle cx="9.5" cy="22.5" r="3.1"/><circle cx="9.5" cy="9.5" r="3.1"/><circle cx="22.5" cy="22.5" r="3.1"/><circle cx="22.5" cy="9.5" r="3.1"/></g><g style="fill:var(--accent)"><circle cx="9.5" cy="22.5" r="1.2"/><circle cx="9.5" cy="9.5" r="1.2"/><circle cx="22.5" cy="22.5" r="1.2"/><circle cx="22.5" cy="9.5" r="1.2"/></g></svg><span>NetKit <b>SIO</b></span></a>
+  <nav class="crumbs" id="crumbs" aria-label="Fil d'Ariane"></nav>
+  <div class="gsearch" role="search">
+    <span class="ic" aria-hidden="true">⌕</span>
+    <input type="search" id="gsearch" placeholder="Rechercher…  ( / )" aria-label="Rechercher dans NetKit SIO" autocomplete="off" spellcheck="false">
+    <div class="gres" id="gres" hidden></div>
+  </div>
+</div></div>
+
+<main class="wrap">
+
+<section class="view" data-view="vpn/ipsec-pfsense">
+  <header>
+    <span class="eyebrow">VPN · IPsec · pfSense</span>
+    <h1>Remote Gateway : qui est en face ?</h1>
+    <p class="lede">Un tunnel IPsec relie deux réseaux à travers Internet comme un câble privé chiffré. Chaque pare-feu doit savoir avec qui il monte le tunnel : c'est le champ Remote Gateway (VPN → IPsec → Phase 1).</p>
+  </header>
+
+  <figure class="diagram"><div class="diagwrap" style="color:var(--ink)"><svg viewBox="0 0 980 270" role="img" aria-label="Deux sites : LAN A, pfSense A (WAN 203.0.113.10), Internet, pfSense B (WAN 198.51.100.20), LAN B. Le tunnel IPsec relie les deux WAN. Sur A, Remote Gateway vaut le WAN de B ; sur B, le WAN de A."><defs><marker id="v1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:currentColor"/></marker><marker id="v1-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--c-rose)"/></marker></defs><rect x="20" y="110" width="150" height="84" rx="8" style="fill:var(--surface);stroke:currentColor" stroke-width="1.5"/><text x="95.0" y="138" text-anchor="middle" font-size="14" font-weight="700" style="fill:currentColor">LAN site A</text><text x="95.0" y="158" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">192.168.1.0/24</text><rect x="225" y="100" width="170" height="104" rx="8" style="fill:var(--surface);stroke:currentColor" stroke-width="1.5"/><text x="310.0" y="128" text-anchor="middle" font-size="14" font-weight="700" style="fill:currentColor">pfSense A</text><text x="310.0" y="148" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">LAN 192.168.1.1</text><text x="310.0" y="168" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">WAN 203.0.113.10</text><ellipse cx="490" cy="152" rx="62" ry="34" fill="none" style="stroke:var(--muted)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="490" y="157" text-anchor="middle" font-size="13" style="fill:var(--muted)">Internet</text><rect x="585" y="100" width="170" height="104" rx="8" style="fill:var(--surface);stroke:currentColor" stroke-width="1.5"/><text x="670.0" y="128" text-anchor="middle" font-size="14" font-weight="700" style="fill:currentColor">pfSense B</text><text x="670.0" y="148" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">LAN 192.168.2.1</text><text x="670.0" y="168" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">WAN 198.51.100.20</text><rect x="810" y="110" width="150" height="84" rx="8" style="fill:var(--surface);stroke:currentColor" stroke-width="1.5"/><text x="885.0" y="138" text-anchor="middle" font-size="14" font-weight="700" style="fill:currentColor">LAN site B</text><text x="885.0" y="158" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">192.168.2.0/24</text><line x1="170" y1="152" x2="225" y2="152" style="stroke:currentColor" stroke-width="1.5"/><line x1="395" y1="152" x2="428" y2="152" style="stroke:currentColor" stroke-width="1.5"/><line x1="552" y1="152" x2="585" y2="152" style="stroke:currentColor" stroke-width="1.5"/><line x1="755" y1="152" x2="810" y2="152" style="stroke:currentColor" stroke-width="1.5"/><path d="M395 118 C 440 40, 540 40, 585 118" fill="none" style="stroke:var(--c-rose)" stroke-width="4" stroke-linecap="round"/><text x="490" y="22" text-anchor="middle" font-size="13" font-weight="700" style="fill:var(--c-rose)">tunnel IPsec chiffré</text><text x="490" y="40" text-anchor="middle" font-size="12" style="fill:var(--muted)">UDP 500 / 4500 entre les deux WAN</text><text x="310" y="232" text-anchor="middle" font-size="12" style="fill:var(--muted)">sur A, Remote Gateway =</text><text x="310" y="252" text-anchor="middle" font-size="13" font-weight="700" style="fill:var(--c-rose);font-family:var(--f-mono)">198.51.100.20</text><text x="670" y="232" text-anchor="middle" font-size="12" style="fill:var(--muted)">sur B, Remote Gateway =</text><text x="670" y="252" text-anchor="middle" font-size="13" font-weight="700" style="fill:var(--c-rose);font-family:var(--f-mono)">203.0.113.10</text></svg></div><figcaption>Chaque pfSense met dans <strong>Remote Gateway</strong> l'adresse <strong>WAN de l'autre</strong>, jamais son adresse LAN. Le tunnel relie les deux WAN à travers Internet ; une fois monté, les deux LAN se joignent comme s'ils étaient reliés par un câble privé.</figcaption></figure>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Le principe</span><h2>On met l'IP WAN de l'autre pare-feu</h2></div>
+    <div class="tablewrap"><table class="modes plain">
+      <thead><tr><th>Situation</th><th>Remote Gateway</th><th>Contraintes</th></tr></thead>
+      <tbody>
+        <tr class="target"><td>L'autre site a une IP fixe (cas du TP)</td><td>Son IP <strong>WAN</strong> (pas son IP LAN)</td><td>Aucune</td></tr>
+        <tr><td>L'IP de l'autre site change (box, DynDNS)</td><td>Son nom, ex. <code>site-b.mondns.net</code></td><td>Aucune, compatible VTI</td></tr>
+        <tr><td>Adresse inconnue (postes nomades)</td><td><code>0.0.0.0</code> (IPv4) ou <code>::</code> (IPv6)</td><td>Les trois ci-dessous</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">L'IP WAN de l'autre pfSense se lit sur son tableau de bord (Status → Dashboard, ligne WAN).</p>
+  </section>
+
+  <section class="cfg">
+    <figure class="diagram"><div class="diagwrap" style="color:var(--ink)"><svg viewBox="0 0 940 300" role="img" aria-label="Comparaison : avec deux IP fixes, A et B peuvent chacun lancer le tunnel. Avec Remote Gateway 0.0.0.0, seul le poste nomade lance le tunnel, pfSense ne peut pas l'appeler."><defs><marker id="v2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:currentColor"/></marker><marker id="v2-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--c-rose)"/></marker></defs><text x="20" y="34" font-size="12" font-weight="700" style="fill:var(--muted);font-family:var(--f-mono);letter-spacing:.06em">IP FIXE DES DEUX CÔTÉS</text><rect x="20" y="50" width="220" height="78" rx="8" style="fill:var(--surface);stroke:currentColor" stroke-width="1.5"/><text x="130.0" y="78" text-anchor="middle" font-size="14" font-weight="700" style="fill:currentColor">pfSense A</text><text x="130.0" y="98" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">Remote Gateway = WAN de B</text><rect x="700" y="50" width="220" height="78" rx="8" style="fill:var(--surface);stroke:currentColor" stroke-width="1.5"/><text x="810.0" y="78" text-anchor="middle" font-size="14" font-weight="700" style="fill:currentColor">pfSense B</text><text x="810.0" y="98" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">Remote Gateway = WAN de A</text><line x1="240" y1="76" x2="698" y2="76" style="stroke:currentColor" stroke-width="1.5" marker-end="url(#v2-a)"/><text x="470" y="68" text-anchor="middle" font-size="12" style="fill:currentColor">A peut lancer le tunnel</text><line x1="700" y1="104" x2="242" y2="104" style="stroke:currentColor" stroke-width="1.5" marker-end="url(#v2-a)"/><text x="470" y="122" text-anchor="middle" font-size="12" style="fill:currentColor">B aussi</text><line x1="20" y1="158" x2="920" y2="158" style="stroke:var(--line)" stroke-width="1"/><text x="20" y="190" font-size="12" font-weight="700" style="fill:var(--muted);font-family:var(--f-mono);letter-spacing:.06em">REMOTE GATEWAY = 0.0.0.0</text><rect x="20" y="206" width="220" height="78" rx="8" style="fill:var(--surface);stroke:currentColor" stroke-width="1.5"/><text x="130.0" y="234" text-anchor="middle" font-size="14" font-weight="700" style="fill:currentColor">pfSense</text><text x="130.0" y="254" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">Start Action = None</text><rect x="700" y="206" width="220" height="78" rx="8" style="fill:var(--surface);stroke:currentColor" stroke-width="1.5"/><text x="810.0" y="234" text-anchor="middle" font-size="14" font-weight="700" style="fill:currentColor">Poste nomade</text><text x="810.0" y="254" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">adresse inconnue, change</text><line x1="700" y1="232" x2="242" y2="232" style="stroke:var(--c-rose)" stroke-width="2.5" marker-end="url(#v2-r)"/><text x="470" y="224" text-anchor="middle" font-size="12" font-weight="700" style="fill:var(--c-rose)">seul le distant lance le tunnel</text><line x1="240" y1="262" x2="560" y2="262" style="stroke:var(--muted)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="578" y="267" text-anchor="middle" font-size="16" font-weight="700" style="fill:var(--warn)">✕</text><text x="400" y="281" text-anchor="middle" font-size="12" style="fill:var(--muted)">pfSense ne sait pas où appeler</text></svg></div><figcaption>En haut, chaque côté connaît l'adresse de l'autre : n'importe lequel peut ouvrir le tunnel. En bas, avec <code>0.0.0.0</code>, pfSense ne connaît pas l'adresse d'en face : il ne peut qu'attendre (Start Action None) et doit reconnaître l'autre par un identifiant plutôt que par son IP.</figcaption></figure>
+    <div class="panel-head"><span class="eyebrow">Avec 0.0.0.0 ou ::</span><h2>pfSense ne peut qu'attendre qu'on l'appelle</h2></div>
+    <p>Il ne sait pas où est l'autre côté : il ne peut pas lancer le tunnel, ni reconnaître l'autre par son IP. D'où le message de pfSense :</p>
+    <div class="steps">
+      <div class="step"><span class="n">01</span><div class="body"><span class="t"><strong>Child SA Start Action = None</strong> (options avancées de la Phase 1) : pfSense ne démarre pas le tunnel, il attend.</span></div></div>
+      <div class="step"><span class="n">02</span><div class="body"><span class="t"><strong>Remote Identifier ≠ Peer IP Address</strong> : l'identifiant sert de « carte d'identité ». Sans IP connue, utiliser un nom (<em>Distinguished name</em>, ex. <code>site-b.local</code>) ou un <em>KeyID tag</em>. L'autre côté met exactement la même valeur dans son <strong>My Identifier</strong>.</span></div></div>
+      <div class="step"><span class="n">03</span><div class="body"><span class="t"><strong>Pas de VTI</strong> : le mode routé (Phase 2 en <em>Routed (VTI)</em>) crée une vraie interface et a besoin de l'adresse exacte d'en face. Mettre un nom (FQDN) à la place de 0.0.0.0.</span></div></div>
+    </div>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Avant de monter le tunnel</span><h2>Vérifications</h2></div>
+    <dl class="kv">
+      <div><dt>Les WAN se joignent</dt><dd>Diagnostics → Ping<span class="sub">Depuis A, pinger l'IP WAN de B avec la source WAN. Si le ping ne passe pas, le tunnel ne montera pas.</span></dd></div>
+      <div><dt>Derrière une box (NAT)</dt><dd>IP publique de la box<span class="sub">Remote Gateway = IP publique de la box, et rediriger UDP 500 et UDP 4500 vers le pfSense.</span></dd></div>
+      <div><dt>Réseaux LAN</dt><dd>différents des deux côtés<span class="sub">Deux sites dans le même réseau (ex. deux 192.168.1.0/24) ne peuvent pas être reliés.</span></dd></div>
+    </dl>
+  </section>
+</section>
+
+</main>
+<footer>NetKit SIO · le kit réseau et système du labo · vibe codé avec Claude Code · licence MIT. Les calculs se font dans ton navigateur : aucune donnée n'est envoyée.</footer>
+
+<script src="../../assets/glossaire-data.js"></script>
+<script src="../../assets/netkit.js"></script>
+</body>
+</html>

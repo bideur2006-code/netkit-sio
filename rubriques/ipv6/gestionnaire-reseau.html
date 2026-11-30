@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gestionnaire réseau · NetKit SIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../assets/netkit.css">
+<script type="application/json" id="netkit-meta">
+{
+ "label": "Gestionnaire réseau",
+ "glyph": "?",
+ "desc": "Un script à copier-coller qui dit si l'interface est gérée par ifupdown, NetworkManager, systemd-networkd ou Netplan.",
+ "sample": "-> ifupdown",
+ "ordre": 40,
+ "see": [
+  [
+   "ipv6/anonymisation",
+   "Où régler l'adressage IPv6 une fois le gestionnaire connu."
+  ],
+  [
+   "glossaire/linux-utiles",
+   "Les commandes nmcli, networkctl, ifup / ifdown."
+  ]
+ ]
+}
+</script>
+</head>
+<body data-root="../../" data-page="ipv6/gestionnaire-reseau">
+<div class="appbar"><div class="appbar-in">
+  <a class="back" id="backBtn" href="#accueil" hidden>← Retour</a>
+  <a class="brand" href="../../index.html" aria-label="NetKit SIO, accueil"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:var(--accent)"/><path d="M9.5 22.5V9.5L22.5 22.5V9.5" fill="none" style="stroke:var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><g style="fill:var(--accent-ink)"><circle cx="9.5" cy="22.5" r="3.1"/><circle cx="9.5" cy="9.5" r="3.1"/><circle cx="22.5" cy="22.5" r="3.1"/><circle cx="22.5" cy="9.5" r="3.1"/></g><g style="fill:var(--accent)"><circle cx="9.5" cy="22.5" r="1.2"/><circle cx="9.5" cy="9.5" r="1.2"/><circle cx="22.5" cy="22.5" r="1.2"/><circle cx="22.5" cy="9.5" r="1.2"/></g></svg><span>NetKit <b>SIO</b></span></a>
+  <nav class="crumbs" id="crumbs" aria-label="Fil d'Ariane"></nav>
+  <div class="gsearch" role="search">
+    <span class="ic" aria-hidden="true">⌕</span>
+    <input type="search" id="gsearch" placeholder="Rechercher…  ( / )" aria-label="Rechercher dans NetKit SIO" autocomplete="off" spellcheck="false">
+    <div class="gres" id="gres" hidden></div>
+  </div>
+</div></div>
+
+<main class="wrap">
+
+<section class="view" data-view="ipv6/gestionnaire-reseau">
+  <header>
+    <span class="eyebrow">IPv6 · Configuration</span>
+    <h1>Quel gestionnaire réseau ?</h1>
+    <p class="lede">Plusieurs programmes peuvent configurer le réseau sous Linux. Avant de modifier une configuration, il faut savoir lequel gère l'interface : un réglage fait au mauvais endroit est ignoré ou écrasé.</p>
+  </header>
+
+  <div class="tools gen">
+    <div class="panel">
+      <div class="panel-head"><span class="eyebrow">Script</span><h2>À copier-coller dans le terminal</h2>
+        <p>Il ne modifie rien. Il trouve seul l'interface qui porte la route par défaut, puis interroge chaque gestionnaire.</p></div>
+      <div class="code"><button class="copy">Copier</button><pre><span class="cm"># Quel gestionnaire réseau gère mon interface ? (lecture seule, ne modifie rien)</span>
+IF=$(ip -o route show default 2&gt;/dev/null | awk '{print $5; exit}')
+[ -z "$IF" ] &amp;&amp; IF=$(ip -o link show | awk -F': ' '$2!="lo"{print $2; exit}')
+echo "Interface : $IF"
+echo
+echo "== Services =="
+for s in NetworkManager systemd-networkd networking; do
+  printf '  %-17s %s\n' "$s" "$(systemctl is-active "$s" 2&gt;/dev/null)"
+done
+echo
+echo "== Qui gère $IF ? =="
+G=""; D=""
+st=$(LC_ALL=C nmcli -t -f DEVICE,STATE device 2&gt;/dev/null | awk -F: -v i="$IF" '$1==i{print $2}')
+[ -n "$st" ] &amp;&amp; [ "$st" != "unmanaged" ] &amp;&amp; G="$G NetworkManager"
+su=$(LC_ALL=C networkctl list --no-legend 2&gt;/dev/null | awk -v i="$IF" '$2==i{print $5}')
+case "$su" in configured|configuring) G="$G systemd-networkd";; esac
+grep -Eqs "^[[:space:]]*iface[[:space:]]+$IF([[:space:]]|$)" /etc/network/interfaces /etc/network/interfaces.d/* &amp;&amp; G="$G ifupdown"
+<span class="cm"># dhcpcd (client DHCP lancé par ifupdown sur Debian 13) gère aussi l'IPv6</span>
+if ps -eo comm | grep -qx dhcpcd; then
+  G="$G dhcpcd"
+  sl=$(grep -Eh '^[[:space:]]*slaac[[:space:]]' /etc/dhcpcd.conf 2&gt;/dev/null | awk '{print $2}' | tail -n1)
+  case "${sl:-hwaddr}" in
+    private) D="  dhcpcd fabrique les adresses IPv6 (fe80 + SLAAC) : slaac private = RFC 7217, sans la MAC";;
+    *)       D="  dhcpcd fabrique les adresses IPv6 (fe80 + SLAAC) : slaac ${sl:-hwaddr} = EUI-64, avec la MAC";;
+  esac
+fi
+if ls /etc/netplan/*.yaml &gt;/dev/null 2&gt;&amp;1; then
+  r=$(grep -hs 'renderer' /etc/netplan/*.yaml | awk '{print $2}' | sort -u | tr '\n' ' ')
+  echo "  Netplan présent, renderer : ${r:-networkd (par défaut)}"
+fi
+if [ -z "$G" ]; then echo "  Aucun gestionnaire détecté (configuration manuelle ?)"; else echo "  -&gt;$G"; fi
+if [ -n "$D" ]; then echo "$D"; fi</pre></div>
+      <div class="field">
+        <span class="code-label">Version courte (juste les services)</span>
+        <div class="code"><button class="copy">Copier</button><pre>systemctl is-active NetworkManager systemd-networkd networking</pre></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><span class="eyebrow">Résultat</span><h2>Exemple sur une Debian 13 neuve</h2></div>
+      <div class="code"><pre>Interface : ens18
+
+== Services ==
+  NetworkManager    inactive
+  systemd-networkd  inactive
+  networking        active
+
+== Qui gère ens18 ? ==
+  -&gt; ifupdown dhcpcd
+  dhcpcd fabrique les adresses IPv6 (fe80 + SLAAC) : slaac private = RFC 7217, sans la MAC</pre></div>
+      <dl class="kv">
+        <div><dt>-&gt; ifupdown</dt><dd>/etc/network/interfaces<span class="sub">Service networking. Cas par défaut sur Debian sans bureau.</span></dd></div>
+        <div><dt>-&gt; ifupdown dhcpcd</dt><dd>/etc/network/interfaces + /etc/dhcpcd.conf<span class="sub">Debian 13 neuve : pour <code>inet dhcp</code>, ifupdown essaie dhclient, udhcpc puis dhcpcd, et seul dhcpcd est installé par défaut. dhcpcd gère alors aussi l'IPv6 : c'est dans <code>/etc/dhcpcd.conf</code> qu'il faut régler l'adressage IPv6.</span></dd></div>
+        <div><dt>-&gt; NetworkManager</dt><dd>nmcli<span class="sub">Cas par défaut sur Fedora, Ubuntu Desktop et Debian avec bureau.</span></dd></div>
+        <div><dt>-&gt; systemd-networkd</dt><dd>/etc/systemd/network/*.network<span class="sub">Fréquent sur les serveurs minimalistes et les conteneurs.</span></dd></div>
+        <div><dt>Netplan présent</dt><dd>/etc/netplan/*.yaml<span class="sub">Ubuntu. Netplan génère la configuration du renderer indiqué : c'est dans le YAML qu'il faut modifier.</span></dd></div>
+        <div><dt>Aucun détecté</dt><dd>—<span class="sub">Adresses posées à la main (ip addr) ou par un autre outil : elles disparaissent au redémarrage.</span></dd></div>
+      </dl>
+      <p class="callout">« ifupdown dhcpcd » est normal : ifupdown lance dhcpcd. Pour les adresses IPv6, c'est dhcpcd qui décide. En revanche, NetworkManager ou systemd-networkd en même temps qu'ifupdown se disputent l'interface : garde-en un seul.</p>
+      <p class="note">Sources : <a href="https://manpages.debian.org/trixie/ifupdown/interfaces.5.en.html" target="_blank" rel="noopener" style="color:var(--accent)">interfaces(5) Debian</a> · <a href="https://lists.debian.org/debian-devel/2025/10/msg00201.html" target="_blank" rel="noopener" style="color:var(--accent)">debian-devel, oct. 2025</a></p>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer>NetKit SIO · le kit réseau et système du labo · vibe codé avec Claude Code · licence MIT. Les calculs se font dans ton navigateur : aucune donnée n'est envoyée.</footer>
+
+<script src="../../assets/glossaire-data.js"></script>
+<script src="../../assets/netkit.js"></script>
+</body>
+</html>

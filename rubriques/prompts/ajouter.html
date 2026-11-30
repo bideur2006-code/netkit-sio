@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ajouter un outil · NetKit SIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../assets/netkit.css">
+<script type="application/json" id="netkit-meta">
+{
+ "label": "Ajouter un outil",
+ "glyph": "+",
+ "desc": "Décris l'outil voulu : le prompt explique à l'IA comment NetKit SIO est construit et comment l'y ranger.",
+ "sample": "Rubrique : DNS · Outil : Résolveur",
+ "ordre": 10,
+ "see": [
+  [
+   "prompts/creer",
+   "Faire construire une boîte à outils complète sur ce modèle."
+  ]
+ ]
+}
+</script>
+</head>
+<body data-root="../../" data-page="prompts/ajouter">
+<div class="appbar"><div class="appbar-in">
+  <a class="back" id="backBtn" href="#accueil" hidden>← Retour</a>
+  <a class="brand" href="../../index.html" aria-label="NetKit SIO, accueil"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:var(--accent)"/><path d="M9.5 22.5V9.5L22.5 22.5V9.5" fill="none" style="stroke:var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><g style="fill:var(--accent-ink)"><circle cx="9.5" cy="22.5" r="3.1"/><circle cx="9.5" cy="9.5" r="3.1"/><circle cx="22.5" cy="22.5" r="3.1"/><circle cx="22.5" cy="9.5" r="3.1"/></g><g style="fill:var(--accent)"><circle cx="9.5" cy="22.5" r="1.2"/><circle cx="9.5" cy="9.5" r="1.2"/><circle cx="22.5" cy="22.5" r="1.2"/><circle cx="22.5" cy="9.5" r="1.2"/></g></svg><span>NetKit <b>SIO</b></span></a>
+  <nav class="crumbs" id="crumbs" aria-label="Fil d'Ariane"></nav>
+  <div class="gsearch" role="search">
+    <span class="ic" aria-hidden="true">⌕</span>
+    <input type="search" id="gsearch" placeholder="Rechercher…  ( / )" aria-label="Rechercher dans NetKit SIO" autocomplete="off" spellcheck="false">
+    <div class="gres" id="gres" hidden></div>
+  </div>
+</div></div>
+
+<main class="wrap">
+
+<section class="view" data-view="prompts/ajouter">
+  <header>
+    <span class="eyebrow">Prompt templates</span>
+    <h1>Ajouter un outil</h1>
+    <p class="lede">Remplis les champs, copie le prompt et donne-le à une IA avec le fichier HTML de NetKit SIO en pièce jointe. Le prompt lui explique comment la page est construite pour que le nouvel outil s'intègre proprement.</p>
+  </header>
+  <div class="tools gen">
+    <div class="panel form" id="pa-form">
+      <div class="field">
+        <label for="pa-rub">Rubrique</label>
+        <input type="text" id="pa-rub" value="DNS" spellcheck="false" autocomplete="off">
+        <div class="chips" id="pa-chips"></div>
+        <span class="note">Une rubrique existante, ou un nouveau nom : l'IA la créera.</span>
+      </div>
+      <div class="field">
+        <label for="pa-name">Nom de l'outil</label>
+        <input type="text" id="pa-name" value="Lecteur d'enregistrements DNS" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="pa-desc">Ce que l'outil doit faire</label>
+        <textarea id="pa-desc" rows="6">Je colle la sortie de dig ou de nslookup. L'outil explique chaque ligne : type d'enregistrement (A, AAAA, CNAME, MX, NS, PTR, TXT), TTL, valeur, et signale les problèmes courants (CNAME à l'apex, AAAA manquant…).</textarea>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><span class="eyebrow">Prompt</span><h2>À copier</h2></div>
+      <div class="code prompt"><button class="copy">Copier</button><pre id="pa-out"></pre></div>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer>NetKit SIO · le kit réseau et système du labo · vibe codé avec Claude Code · licence MIT. Les calculs se font dans ton navigateur : aucune donnée n'est envoyée.</footer>
+
+<script src="../../assets/glossaire-data.js"></script>
+<script src="../../assets/netkit.js"></script>
+</body>
+</html>

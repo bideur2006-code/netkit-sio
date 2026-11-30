@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NetKit SIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/netkit.css">
+</head>
+<body data-root="" data-page="">
+<div class="appbar"><div class="appbar-in">
+  <a class="back" id="backBtn" href="#accueil" hidden>← Retour</a>
+  <a class="brand" href="index.html" aria-label="NetKit SIO, accueil"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:var(--accent)"/><path d="M9.5 22.5V9.5L22.5 22.5V9.5" fill="none" style="stroke:var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><g style="fill:var(--accent-ink)"><circle cx="9.5" cy="22.5" r="3.1"/><circle cx="9.5" cy="9.5" r="3.1"/><circle cx="22.5" cy="22.5" r="3.1"/><circle cx="22.5" cy="9.5" r="3.1"/></g><g style="fill:var(--accent)"><circle cx="9.5" cy="22.5" r="1.2"/><circle cx="9.5" cy="9.5" r="1.2"/><circle cx="22.5" cy="22.5" r="1.2"/><circle cx="22.5" cy="9.5" r="1.2"/></g></svg><span>NetKit <b>SIO</b></span></a>
+  <nav class="crumbs" id="crumbs" aria-label="Fil d'Ariane"></nav>
+  <div class="gsearch" role="search">
+    <span class="ic" aria-hidden="true">⌕</span>
+    <input type="search" id="gsearch" placeholder="Rechercher…  ( / )" aria-label="Rechercher dans NetKit SIO" autocomplete="off" spellcheck="false">
+    <div class="gres" id="gres" hidden></div>
+  </div>
+</div></div>
+
+<main class="wrap">
+
+<section class="view" data-view="accueil">
+  <header class="home-head">
+    <div class="lockup"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:var(--accent)"/><path d="M9.5 22.5V9.5L22.5 22.5V9.5" fill="none" style="stroke:var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><g style="fill:var(--accent-ink)"><circle cx="9.5" cy="22.5" r="3.1"/><circle cx="9.5" cy="9.5" r="3.1"/><circle cx="22.5" cy="22.5" r="3.1"/><circle cx="22.5" cy="9.5" r="3.1"/></g><g style="fill:var(--accent)"><circle cx="9.5" cy="22.5" r="1.2"/><circle cx="9.5" cy="9.5" r="1.2"/><circle cx="22.5" cy="22.5" r="1.2"/><circle cx="22.5" cy="9.5" r="1.2"/></g></svg><div>
+      <h1>NetKit <span class="sio">SIO</span></h1>
+      <p class="tagline">Le kit réseau et système du labo SIO</p>
+    </div></div>
+    <p class="lede">Tous les outils et aide-mémoire du labo au même endroit : adressage, pare-feu, Proxmox, commandes Linux, PowerShell et Cisco. Choisis une rubrique, ou tape un mot, une commande ou une erreur dans la recherche (touche <kbd>/</kbd>). Chaque outil renvoie vers ceux dont il a besoin.</p>
+  </header>
+
+  <div class="tiles" id="homeTiles"></div>
+
+  <div class="home-bottom">
+    <div class="panel-head">
+      <span class="eyebrow">Pour aller plus loin</span>
+      <h2>Prompt templates</h2>
+      <p>Pour faire ajouter un outil à NetKit SIO par une autre IA, ou pour fabriquer ta propre boîte à outils.</p>
+    </div>
+    <div class="tiles" id="homeBottom"></div>
+  </div>
+
+</section>
+
+<section class="view" data-view="__cat" hidden>
+  <header>
+    <span class="eyebrow" id="catEyebrow"></span>
+    <h1 id="catTitle"></h1>
+    <p class="lede" id="catDesc"></p>
+    <p class="callout" id="catReview" hidden></p>
+  </header>
+  <div class="catgroups" id="catTiles"></div>
+</section>
+
+</main>
+<footer>NetKit SIO · le kit réseau et système du labo · vibe codé avec Claude Code · licence MIT. Les calculs se font dans ton navigateur : aucune donnée n'est envoyée.</footer>
+
+<script src="assets/glossaire-data.js"></script>
+<script src="assets/netkit.js"></script>
+</body>
+</html>

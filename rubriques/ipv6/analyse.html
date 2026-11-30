@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Analyse d'adresse · NetKit SIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../assets/netkit.css">
+<script type="application/json" id="netkit-meta">
+{
+ "label": "Analyse d'adresse",
+ "glyph": "::",
+ "desc": "Type d'adresse, forme complète et compressée, multicast de sollicitation de nœud et équivalences IPv4.",
+ "sample": "fd12:3456:789a:18::12 → ULA",
+ "ordre": 30,
+ "see": [
+  [
+   "ipv6/eui64",
+   "Retrouver la MAC cachée dans un identifiant EUI-64."
+  ],
+  [
+   "ipv4/sous-reseau",
+   "Le calcul de sous-réseau côté IPv4."
+  ],
+  [
+   "dashboard/voisins-ipv6",
+   "Voir en direct les adresses des machines du lien."
+  ]
+ ]
+}
+</script>
+</head>
+<body data-root="../../" data-page="ipv6/analyse">
+<div class="appbar"><div class="appbar-in">
+  <a class="back" id="backBtn" href="#accueil" hidden>← Retour</a>
+  <a class="brand" href="../../index.html" aria-label="NetKit SIO, accueil"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:var(--accent)"/><path d="M9.5 22.5V9.5L22.5 22.5V9.5" fill="none" style="stroke:var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><g style="fill:var(--accent-ink)"><circle cx="9.5" cy="22.5" r="3.1"/><circle cx="9.5" cy="9.5" r="3.1"/><circle cx="22.5" cy="22.5" r="3.1"/><circle cx="22.5" cy="9.5" r="3.1"/></g><g style="fill:var(--accent)"><circle cx="9.5" cy="22.5" r="1.2"/><circle cx="9.5" cy="9.5" r="1.2"/><circle cx="22.5" cy="22.5" r="1.2"/><circle cx="22.5" cy="9.5" r="1.2"/></g></svg><span>NetKit <b>SIO</b></span></a>
+  <nav class="crumbs" id="crumbs" aria-label="Fil d'Ariane"></nav>
+  <div class="gsearch" role="search">
+    <span class="ic" aria-hidden="true">⌕</span>
+    <input type="search" id="gsearch" placeholder="Rechercher…  ( / )" aria-label="Rechercher dans NetKit SIO" autocomplete="off" spellcheck="false">
+    <div class="gres" id="gres" hidden></div>
+  </div>
+</div></div>
+
+<main class="wrap">
+
+<section class="view" data-view="ipv6/analyse">
+  <header>
+    <span class="eyebrow">IPv6 · Analyse</span>
+    <h1>Analyse d'adresse IPv6</h1>
+    <p class="lede">Colle n'importe quelle adresse IPv6 : type, forme complète et compressée, structure, et l'adresse multicast visée par la découverte de voisins.</p>
+  </header>
+  <div class="tools">
+    <div class="panel">
+      <div class="field">
+        <label for="a6">Adresse IPv6</label>
+        <input type="text" id="a6" value="fd12:3456:789a:18::12" spellcheck="false" autocomplete="off">
+        <div class="chips">
+          <button class="chip" data-a6="fd12:3456:789a:18::12">statique ULA</button>
+          <button class="chip" data-a6="fe80::be24:11ff:fe12:3456">lien local EUI-64</button>
+          <button class="chip" data-a6="::">non spécifiée</button>
+          <button class="chip" data-a6="ff02::1">tous les nœuds</button>
+          <button class="chip" data-a6="ff02::2">tous les routeurs</button>
+          <button class="chip" data-a6="2001:db8:85a3::8a2e:370:7334">documentation</button>
+          <button class="chip" data-a6="::ffff:192.168.50.104">IPv4 mappée</button>
+        </div>
+      </div>
+      <div id="a6Struct"></div>
+    </div>
+    <div class="panel" id="a6Out"></div>
+  </div>
+
+  <section class="cfg" aria-labelledby="eqTitle">
+    <div class="panel-head">
+      <span class="eyebrow">Comparaison</span>
+      <h2 id="eqTitle">Équivalences IPv4 ↔ IPv6</h2>
+    </div>
+    <div class="tablewrap">
+      <table class="modes plain">
+        <thead><tr><th>Rôle</th><th>IPv4</th><th>IPv6</th><th>Différence</th></tr></thead>
+        <tbody>
+          <tr><td>Boucle locale</td><td><code>127.0.0.0/8</code></td><td><code>::1/128</code></td><td>Une seule adresse en IPv6.</td></tr>
+          <tr><td>Lien local</td><td><code>169.254.0.0/16</code> (APIPA)</td><td><code>fe80::/10</code></td><td>APIPA n'apparaît qu'en cas d'échec DHCP. En IPv6, le lien local est toujours présent et obligatoire.</td></tr>
+          <tr><td>Privé</td><td><code>10/8</code>, <code>172.16/12</code>, <code>192.168/16</code></td><td><code>fc00::/7</code> (ULA, en pratique <code>fd</code>)</td><td>L'ULA contient un Global ID aléatoire de 40 bits : peu de risque de collision lors d'une fusion de réseaux.</td></tr>
+          <tr><td>Diffusion</td><td>Broadcast <code>x.x.x.255</code></td><td>Multicast <code>ff02::1</code></td><td>Pas de broadcast en IPv6.</td></tr>
+          <tr><td>Résolution MAC</td><td>ARP</td><td>NDP (ICMPv6 135/136)</td><td>NDP vise une adresse de sollicitation de nœud, pas tout le monde.</td></tr>
+          <tr><td>Adresse inconnue</td><td><code>0.0.0.0</code></td><td><code>::</code></td><td>Source utilisée pendant la DAD, avant d'avoir une adresse.</td></tr>
+          <tr><td>Conflit d'adresse</td><td>ARP gratuit, détection facultative</td><td>DAD obligatoire</td><td>En IPv6, l'adresse en double est marquée <code>dadfailed</code> et jamais utilisée.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</section>
+
+</main>
+<footer>NetKit SIO · le kit réseau et système du labo · vibe codé avec Claude Code · licence MIT. Les calculs se font dans ton navigateur : aucune donnée n'est envoyée.</footer>
+
+<script src="../../assets/glossaire-data.js"></script>
+<script src="../../assets/netkit.js"></script>
+</body>
+</html>

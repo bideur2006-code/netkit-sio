@@ -1,0 +1,8 @@
+{
+  "id": "services",
+  "label": "Services",
+  "mark": "srv",
+  "color": "vert",
+  "desc": "Administrer les services du serveur : Nextcloud et les autres applications.",
+  "ordre": 70
+}

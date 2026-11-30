@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aide-mémoire nft · NetKit SIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../assets/netkit.css">
+<script type="application/json" id="netkit-meta">
+{
+ "label": "Aide-mémoire nft",
+ "glyph": "nft",
+ "desc": "Voir, tester, appliquer, déboguer et rendre persistant un jeu de règles. Tests depuis une autre machine.",
+ "sample": "nft -c -f /etc/nftables.conf",
+ "ordre": 40,
+ "see": [
+  [
+   "filtrage/chaines",
+   "Ce que veulent dire table, chaîne, hook et priority."
+  ],
+  [
+   "glossaire/linux-utiles",
+   "Les autres commandes réseau : nc, tcpdump, ss."
+  ]
+ ]
+}
+</script>
+</head>
+<body data-root="../../" data-page="filtrage/commandes">
+<div class="appbar"><div class="appbar-in">
+  <a class="back" id="backBtn" href="#accueil" hidden>← Retour</a>
+  <a class="brand" href="../../index.html" aria-label="NetKit SIO, accueil"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:var(--accent)"/><path d="M9.5 22.5V9.5L22.5 22.5V9.5" fill="none" style="stroke:var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><g style="fill:var(--accent-ink)"><circle cx="9.5" cy="22.5" r="3.1"/><circle cx="9.5" cy="9.5" r="3.1"/><circle cx="22.5" cy="22.5" r="3.1"/><circle cx="22.5" cy="9.5" r="3.1"/></g><g style="fill:var(--accent)"><circle cx="9.5" cy="22.5" r="1.2"/><circle cx="9.5" cy="9.5" r="1.2"/><circle cx="22.5" cy="22.5" r="1.2"/><circle cx="22.5" cy="9.5" r="1.2"/></g></svg><span>NetKit <b>SIO</b></span></a>
+  <nav class="crumbs" id="crumbs" aria-label="Fil d'Ariane"></nav>
+  <div class="gsearch" role="search">
+    <span class="ic" aria-hidden="true">⌕</span>
+    <input type="search" id="gsearch" placeholder="Rechercher…  ( / )" aria-label="Rechercher dans NetKit SIO" autocomplete="off" spellcheck="false">
+    <div class="gres" id="gres" hidden></div>
+  </div>
+</div></div>
+
+<main class="wrap">
+
+<section class="view" data-view="filtrage/commandes">
+  <header>
+    <span class="eyebrow">Filtrage · nftables</span>
+    <h1>Aide-mémoire nft</h1>
+    <p class="lede">Les commandes courantes, à adapter : la table s'appelle ici <code>inet filtre</code>, comme dans le générateur.</p>
+  </header>
+  <div class="ifacebar">
+      <label for="iface-cmd">Nom de ton interface réseau</label>
+      <input type="text" id="iface-cmd" class="iface-input" value="eth0" spellcheck="false" autocomplete="off">
+      <span class="note">Les commandes ci-dessous utilisent ce nom (surligné). Pour le trouver : <code>ip link</code> ou <code>ip a</code>. Exemples : <code>eth0</code>, <code>ens18</code>, <code>enp0s3</code>, <code>wlan0</code>.</span>
+    </div>
+
+  <div class="check">
+    <div class="field">
+      <span class="code-label">Voir les règles et les compteurs</span>
+      <div class="code"><button class="copy">Copier</button><pre>sudo nft list ruleset
+sudo nft list chain inet filtre input
+<span class="cm"># avec les numéros (handles) des règles</span>
+sudo nft -a list chain inet filtre input</pre></div>
+    </div>
+    <div class="field">
+      <span class="code-label">Vérifier puis appliquer un fichier</span>
+      <div class="code"><button class="copy">Copier</button><pre>sudo nft -c -f /etc/nftables.conf
+sudo nft -f /etc/nftables.conf
+sudo systemctl enable --now nftables
+systemctl status nftables</pre></div>
+    </div>
+    <div class="field">
+      <span class="code-label">Modifier à chaud</span>
+      <div class="code"><button class="copy">Copier</button><pre><span class="cm"># insert = en tête de chaîne (add = en fin, donc après le refus final)</span>
+sudo nft insert rule inet filtre input tcp dport 443 accept
+<span class="cm"># supprimer une règle par son handle (voir nft -a)</span>
+sudo nft delete rule inet filtre input handle 12</pre></div>
+      <p class="note">Une modification à chaud est perdue au redémarrage : reporte-la dans <code>/etc/nftables.conf</code>.</p>
+    </div>
+    <div class="field">
+      <span class="code-label">Vider (flush) ou supprimer des règles</span>
+      <div class="code"><button class="copy">Copier</button><pre><span class="cm"># tout effacer : toutes les tables, chaînes et règles (y compris celles d'autres outils)</span>
+sudo nft flush ruleset
+<span class="cm"># vider les règles de toutes les chaînes d'une table</span>
+sudo nft flush table inet filtre
+<span class="cm"># vider les règles d'une seule chaîne (la chaîne et sa policy restent)</span>
+sudo nft flush chain inet filtre input
+<span class="cm"># supprimer complètement une table, chaînes comprises</span>
+sudo nft delete table inet deny_all</pre></div>
+      <p class="note"><strong>Piège :</strong> <code>flush chain</code> sur une chaîne en <code>policy drop</code> retire les règles mais garde la politique : il ne reste que le <code>drop</code>, et tout est bloqué. Pour tout rouvrir, supprime la table (<code>delete table</code>) ou vide tout (<code>flush ruleset</code>).</p>
+      <p class="note"><code>flush ruleset</code> est aussi la première ligne de <code>/etc/nftables.conf</code> : recharger le fichier repart d'une base vide au lieu d'empiler les règles. À ne pas confondre avec <code>ip neigh flush</code>, qui vide le cache de voisins.</p>
+    </div>
+    <div class="field">
+      <span class="code-label">Démonstration : rejet total en entrée</span>
+      <div class="code"><button class="copy">Copier</button><pre>sudo nft add table inet brutal
+sudo nft add chain inet brutal input '{ type filter hook input priority 0; policy drop; }'
+<span class="cm"># annuler</span>
+sudo nft delete table inet brutal</pre></div>
+      <p class="note">À lancer depuis la console de la machine : une session SSH ouverte sera coupée.</p>
+      <p class="note">Que veulent dire table, chaîne, <code>hook input</code>, <code>priority 0</code> et <code>policy drop</code> ? Voir <a href="../filtrage/chaines.html" style="color:var(--accent)">Filtrage › Tables, chaînes et hooks</a>, qui décompose cette commande morceau par morceau.</p>
+    </div>
+    <div class="field">
+      <span class="code-label">Voir ce qui est refusé</span>
+      <div class="code"><button class="copy">Copier</button><pre><span class="cm"># journal (règle log prefix "nft-refus: ")</span>
+sudo journalctl -k -f | grep nft-refus
+<span class="cm"># suivre un paquet règle par règle</span>
+sudo nft insert rule inet filtre input meta nftrace set 1
+sudo nft monitor trace</pre></div>
+    </div>
+    <div class="field">
+      <span class="code-label">Tester depuis une autre machine</span>
+      <div class="code"><button class="copy">Copier</button><pre>ping -c3 &lt;IPv4&gt;
+ping -6 -c3 &lt;IPv6&gt;
+nc -zv &lt;IPv4&gt; 22
+nc -zv -6 &lt;IPv6&gt; 8080
+curl -g 'http://[&lt;IPv6&gt;]:8080/'
+<span class="cm"># repartir d'un cache de voisins vide</span>
+sudo ip -6 neigh flush dev <span class="iface" title="Nom de ton interface réseau">eth0</span>
+ip -6 neigh show</pre></div>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer>NetKit SIO · le kit réseau et système du labo · vibe codé avec Claude Code · licence MIT. Les calculs se font dans ton navigateur : aucune donnée n'est envoyée.</footer>
+
+<script src="../../assets/glossaire-data.js"></script>
+<script src="../../assets/netkit.js"></script>
+</body>
+</html>

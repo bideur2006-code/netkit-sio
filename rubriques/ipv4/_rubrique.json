@@ -1,0 +1,8 @@
+{
+  "id": "ipv4",
+  "label": "IPv4",
+  "mark": "v4",
+  "color": "bleu",
+  "desc": "Adressage 32 bits : sous-réseaux, masques et types d'adresses.",
+  "ordre": 10
+}

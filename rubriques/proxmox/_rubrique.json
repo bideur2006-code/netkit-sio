@@ -1,0 +1,8 @@
+{
+  "id": "proxmox",
+  "label": "Proxmox",
+  "mark": "PVE",
+  "color": "jaune",
+  "desc": "Proxmox VE (virtualisation) et Proxmox Backup Server (sauvegardes) : relier les deux, planifier les tâches, comprendre les erreurs.",
+  "ordre": 80
+}

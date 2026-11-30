@@ -1,0 +1,9 @@
+{
+  "id": "prompts",
+  "label": "Prompt templates",
+  "mark": "</>",
+  "color": "violet",
+  "desc": "Des prompts prêts à copier pour qu'une IA ajoute des outils à NetKit SIO, ou fabrique ta propre boîte à outils.",
+  "ordre": 90,
+  "bottom": true
+}

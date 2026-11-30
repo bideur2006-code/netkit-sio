@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tables, chaînes et hooks · NetKit SIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../assets/netkit.css">
+<script type="application/json" id="netkit-meta">
+{
+ "label": "Tables, chaînes et hooks",
+ "glyph": "hook",
+ "desc": "Comprendre ce qu'est une chaîne nftables, pourquoi on doit la créer et où elle s'accroche dans le trajet des paquets.",
+ "sample": "type filter hook input priority 0; policy drop;",
+ "ordre": 10,
+ "see": [
+  [
+   "filtrage/generateur",
+   "Écrire un /etc/nftables.conf complet avec ces chaînes."
+  ],
+  [
+   "filtrage/commandes",
+   "Lister, vider et supprimer tables et chaînes."
+  ]
+ ]
+}
+</script>
+</head>
+<body data-root="../../" data-page="filtrage/chaines">
+<div class="appbar"><div class="appbar-in">
+  <a class="back" id="backBtn" href="#accueil" hidden>← Retour</a>
+  <a class="brand" href="../../index.html" aria-label="NetKit SIO, accueil"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:var(--accent)"/><path d="M9.5 22.5V9.5L22.5 22.5V9.5" fill="none" style="stroke:var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><g style="fill:var(--accent-ink)"><circle cx="9.5" cy="22.5" r="3.1"/><circle cx="9.5" cy="9.5" r="3.1"/><circle cx="22.5" cy="22.5" r="3.1"/><circle cx="22.5" cy="9.5" r="3.1"/></g><g style="fill:var(--accent)"><circle cx="9.5" cy="22.5" r="1.2"/><circle cx="9.5" cy="9.5" r="1.2"/><circle cx="22.5" cy="22.5" r="1.2"/><circle cx="22.5" cy="9.5" r="1.2"/></g></svg><span>NetKit <b>SIO</b></span></a>
+  <nav class="crumbs" id="crumbs" aria-label="Fil d'Ariane"></nav>
+  <div class="gsearch" role="search">
+    <span class="ic" aria-hidden="true">⌕</span>
+    <input type="search" id="gsearch" placeholder="Rechercher…  ( / )" aria-label="Rechercher dans NetKit SIO" autocomplete="off" spellcheck="false">
+    <div class="gres" id="gres" hidden></div>
+  </div>
+</div></div>
+
+<main class="wrap">
+
+<section class="view" data-view="filtrage/chaines">
+  <header>
+    <span class="eyebrow">Filtrage · nftables</span>
+    <h1>Tables, chaînes et hooks</h1>
+    <p class="lede">Une chaîne est une liste de règles accrochée à un point précis du trajet des paquets dans le noyau. Sans chaîne accrochée, nftables ne filtre rien.</p>
+  </header>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Schéma</span><h2>Comment nftables décide du sort d'un paquet</h2></div>
+    <figure class="diagram">
+      <div class="diagwrap">
+      <svg viewBox="0 0 880 440" role="img" aria-label="Un paquet TCP vers le port 22 entre au hook input, traverse la chaîne input de la table filtre où la règle 3 l'accepte, puis la chaîne input de la table brutal dont la politique drop le jette. Sans la table brutal, il serait livré à sshd.">
+        <defs>
+          <marker id="nf-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ink)"/></marker>
+          <marker id="nf-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent)"/></marker>
+          <marker id="nf-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--warn)"/></marker>
+        </defs>
+
+        <text x="230" y="34" font-size="12" style="fill:var(--muted)">hook input : les chaînes de base sont parcourues par ordre de priorité</text>
+
+        <!-- paquet -->
+        <rect x="20" y="60" width="160" height="70" rx="8" fill="none" style="stroke:var(--ink)" stroke-width="1.5"/>
+        <text x="100" y="88" text-anchor="middle" font-size="13" font-weight="700" style="fill:var(--ink)">Paquet entrant</text>
+        <text x="100" y="110" text-anchor="middle" font-size="12" style="fill:var(--ink);font-family:var(--f-mono)">TCP → port 22</text>
+        <line x1="180" y1="95" x2="226" y2="95" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#nf-ink)"/>
+
+        <!-- chaîne A -->
+        <rect x="230" y="50" width="290" height="260" rx="10" style="fill:var(--surface);stroke:var(--line)" stroke-width="1.5"/>
+        <text x="246" y="72" font-size="11" style="fill:var(--muted)">table inet filtre</text>
+        <text x="246" y="90" font-size="12" font-weight="700" style="fill:var(--ink)">chain input · priority 0</text>
+        <line x1="238" y1="108" x2="238" y2="224" style="stroke:var(--muted)" stroke-width="1.2" marker-end="url(#nf-ink)"/>
+        <rect x="246" y="104" width="258" height="26" rx="5" style="fill:var(--sunk)"/>
+        <text x="256" y="121" font-size="12" style="fill:var(--ink);font-family:var(--f-mono)">1  iif "lo" accept</text>
+        <rect x="246" y="136" width="258" height="26" rx="5" style="fill:var(--sunk)"/>
+        <text x="256" y="153" font-size="12" style="fill:var(--ink);font-family:var(--f-mono)">2  ct state established accept</text>
+        <rect x="246" y="168" width="258" height="26" rx="5" style="fill:var(--sunk)"/>
+        <text x="256" y="185" font-size="12" style="fill:var(--ink);font-family:var(--f-mono)">3  tcp dport 80 accept</text>
+        <rect x="246" y="200" width="258" height="26" rx="5" style="fill:var(--accent-soft);stroke:var(--accent)" stroke-width="1.5"/>
+        <text x="256" y="217" font-size="12" font-weight="700" style="fill:var(--accent);font-family:var(--f-mono)">4  tcp dport 22 accept ✓</text>
+        <rect x="246" y="250" width="258" height="28" rx="5" fill="none" style="stroke:var(--muted)" stroke-dasharray="4 3"/>
+        <text x="256" y="268" font-size="12" style="fill:var(--ink);font-family:var(--f-mono)">policy drop</text>
+
+        <!-- accept → chaîne suivante -->
+        <line x1="504" y1="213" x2="596" y2="213" style="stroke:var(--accent)" stroke-width="2" marker-end="url(#nf-acc)"/>
+        <text x="550" y="205" text-anchor="middle" font-size="11" font-weight="700" style="fill:var(--accent)">accept</text>
+        <text x="550" y="230" text-anchor="middle" font-size="11" style="fill:var(--muted)">chaîne suivante</text>
+
+        <!-- chaîne B -->
+        <rect x="600" y="50" width="260" height="260" rx="10" style="fill:var(--surface);stroke:var(--line)" stroke-width="1.5"/>
+        <text x="616" y="72" font-size="11" style="fill:var(--muted)">table inet brutal</text>
+        <text x="616" y="90" font-size="12" font-weight="700" style="fill:var(--ink)">chain input · priority 0</text>
+        <text x="616" y="150" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">(aucune règle)</text>
+        <line x1="730" y1="168" x2="730" y2="246" style="stroke:var(--muted)" stroke-width="1.2" marker-end="url(#nf-ink)"/>
+        <text x="738" y="212" font-size="11" style="fill:var(--muted)">rien ne correspond</text>
+        <rect x="616" y="250" width="228" height="28" rx="5" style="fill:var(--warn-bg);stroke:var(--warn)" stroke-width="1.5"/>
+        <text x="626" y="268" font-size="12" font-weight="700" style="fill:var(--warn);font-family:var(--f-mono)">policy drop</text>
+
+        <!-- sorties -->
+        <polyline points="375,278 375,388 476,388" fill="none" style="stroke:var(--muted)" stroke-width="1.2" marker-end="url(#nf-ink)"/>
+        <text x="383" y="322" font-size="11" style="fill:var(--muted)">aucune règle ne correspond</text>
+        <line x1="700" y1="278" x2="700" y2="356" style="stroke:var(--warn)" stroke-width="2" marker-end="url(#nf-warn)"/>
+        <text x="708" y="322" font-size="11" font-weight="700" style="fill:var(--warn)">drop</text>
+        <rect x="480" y="360" width="240" height="56" rx="8" style="fill:var(--warn-bg);stroke:var(--warn)" stroke-width="1.5"/>
+        <text x="600" y="384" text-anchor="middle" font-size="13" font-weight="700" style="fill:var(--warn)">Paquet jeté (drop)</text>
+        <text x="600" y="403" text-anchor="middle" font-size="11" style="fill:var(--ink)">définitif, sans réponse</text>
+
+        <polyline points="246,213 120,213 120,356" fill="none" style="stroke:var(--accent)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#nf-acc)"/>
+        <text x="112" y="286" text-anchor="end" font-size="11" style="fill:var(--accent)">sans la table</text>
+        <text x="112" y="301" text-anchor="end" font-size="11" style="fill:var(--accent)">brutal</text>
+        <rect x="20" y="360" width="200" height="56" rx="8" style="fill:var(--accent-soft);stroke:var(--accent)" stroke-width="1.5"/>
+        <text x="120" y="384" text-anchor="middle" font-size="13" font-weight="700" style="fill:var(--accent)">Livré à sshd</text>
+        <text x="120" y="403" text-anchor="middle" font-size="11" style="fill:var(--ink)">toutes les chaînes ont accepté</text>
+      </svg>
+      </div>
+      <figcaption>Au hook <code>input</code>, le paquet traverse chaque chaîne de base, de la priorité la plus basse à la plus haute. Dans une chaîne, les règles sont lues de haut en bas et la première qui décide l'emporte : ici la règle 4 accepte. Un <code>accept</code> ne vaut que pour sa chaîne : le paquet passe à la chaîne suivante. Un <code>drop</code> est définitif. La table <code>brutal</code>, sans règle et en <code>policy drop</code>, jette donc le paquet que la table <code>filtre</code> avait accepté. À priorité égale, l'ordre entre deux chaînes n'est pas garanti, mais le résultat ne change pas : le drop l'emporte.</figcaption>
+    </figure>
+  </section>
+
+  <div class="tools">
+    <div class="panel">
+      <div class="panel-head"><span class="eyebrow">Structure</span><h2>Les 3 niveaux</h2></div>
+      <div class="code"><pre>table inet brutal        ← range les chaînes
+└── chain input          ← accrochée à un hook
+    ├── règle 1          ← condition + verdict
+    ├── règle 2
+    └── policy drop      ← si aucune règle ne décide</pre></div>
+      <dl class="kv">
+        <div><dt>Table</dt><dd>un conteneur<span class="sub">Elle range des chaînes et a une famille : ip (IPv4), ip6 (IPv6), inet (les deux), arp, bridge ou netdev. Elle ne filtre rien seule.</span></dd></div>
+        <div><dt>Chaîne de base</dt><dd>accrochée à un hook<span class="sub">Le noyau y envoie les paquets. Elle a un type, un hook, une priorité et une politique par défaut.</span></dd></div>
+        <div><dt>Chaîne normale</dt><dd>sans hook<span class="sub">Elle ne reçoit des paquets que si une règle y saute (jump ou goto). Sert à ranger les règles.</span></dd></div>
+        <div><dt>Règle</dt><dd>condition + verdict<span class="sub">Ex. « tcp dport 22 accept ». Les règles sont lues dans l'ordre ; le premier verdict accept ou drop arrête la lecture de la chaîne.</span></dd></div>
+      </dl>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><span class="eyebrow">Pourquoi créer une chaîne</span><h2>Rien n'existe par défaut</h2></div>
+      <p>Avec l'ancien iptables, les chaînes INPUT, OUTPUT et FORWARD existaient d'office. Avec nftables, il n'y a <strong>rien</strong> : on crée la table, puis la chaîne, et on l'accroche au bon hook. Une table sans chaîne, ou une chaîne sans hook, ne voit passer aucun paquet.</p>
+      <div class="field">
+        <span class="code-label">Ordre de création</span>
+        <div class="code"><button class="copy">Copier</button><pre><span class="cm"># 1. la table (famille inet = IPv4 + IPv6)</span>
+sudo nft add table inet filtre
+<span class="cm"># 2. la chaîne, accrochée au hook input</span>
+sudo nft add chain inet filtre input '{ type filter hook input priority 0; policy drop; }'
+<span class="cm"># 3. les règles, lues dans l'ordre</span>
+sudo nft add rule inet filtre input tcp dport 22 accept</pre></div>
+      </div>
+      <p class="note">Dans un fichier <code>/etc/nftables.conf</code>, on écrit la même chose sous forme de blocs <code>table { chain { … } }</code> : c'est ce que produit le générateur.</p>
+    </div>
+  </div>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Trajet d'un paquet</span><h2>Les points de passage (hooks)</h2></div>
+    <div class="code"><pre>          paquet reçu
+               │
+         [prerouting]
+               │
+      décision de routage ──── pour une autre machine ──► [forward] ──┐
+               │                                                       │
+      pour cette machine                                               │
+               │                                                       │
+           [input]  ◄── c'est ici qu'on filtre ce qui ENTRE            │
+               │                                                       │
+       programme local (nginx, ssh…)                                   │
+               │                                                       │
+           [output]                                                    │
+               └──────────────────► [postrouting] ◄────────────────────┘
+                                          │
+                                    paquet envoyé</pre></div>
+    <div class="tablewrap"><table class="modes plain">
+      <thead><tr><th>Hook</th><th>Paquets concernés</th><th>Usage courant</th></tr></thead>
+      <tbody>
+        <tr><td><code>prerouting</code></td><td>Tous les paquets reçus, avant la décision de routage</td><td>NAT de destination (redirection de port)</td></tr>
+        <tr class="target"><td><code>input</code></td><td>Paquets destinés à cette machine</td><td><strong>Pare-feu de la machine</strong> : ce qu'on protège dans le TP</td></tr>
+        <tr><td><code>forward</code></td><td>Paquets qui traversent la machine (routeur)</td><td>Pare-feu d'un routeur</td></tr>
+        <tr><td><code>output</code></td><td>Paquets émis par cette machine</td><td>Limiter ce que la machine envoie</td></tr>
+        <tr><td><code>postrouting</code></td><td>Tous les paquets qui sortent</td><td>NAT de source (masquerade)</td></tr>
+        <tr><td><code>ingress</code></td><td>Tout ce qui arrive sur une carte, très tôt (famille netdev ou inet)</td><td>Filtrage très précoce, anti-DDoS</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Exemple</span><h2>La chaîne du filtrage brutal, décomposée</h2></div>
+    <div class="code"><button class="copy">Copier</button><pre>sudo nft add chain inet brutal input '{ type filter hook input priority 0; policy drop; }'</pre></div>
+    <div class="tablewrap"><table class="modes plain">
+      <thead><tr><th>Morceau</th><th>Sens</th></tr></thead>
+      <tbody>
+        <tr><td><code>inet</code></td><td>Famille de la table : IPv4 et IPv6 en même temps.</td></tr>
+        <tr><td><code>brutal</code></td><td>Nom de la table (libre).</td></tr>
+        <tr><td><code>input</code> (1<sup>er</sup>)</td><td>Nom de la chaîne (libre ; on lui donne souvent le nom du hook).</td></tr>
+        <tr><td><code>type filter</code></td><td>Chaîne de filtrage (les autres types sont <code>nat</code> et <code>route</code>).</td></tr>
+        <tr><td><code>hook input</code></td><td>Point d'accroche : les paquets destinés à cette machine.</td></tr>
+        <tr><td><code>priority 0</code></td><td>Ordre de passage quand plusieurs chaînes sont sur le même hook : la plus petite valeur passe en premier. 0 est la valeur standard, nommée <code>filter</code>.</td></tr>
+        <tr><td><code>policy drop</code></td><td>Verdict par défaut : jeter tout paquet qu'aucune règle n'a accepté.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="callout">Avec <code>policy drop</code> et aucune règle, tout ce qui entre est jeté : ping, SSH, HTTP, et aussi les messages NDP. C'est pour cela qu'une machine devient injoignable en IPv6 (voir ICMPv6 indispensable).</p>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Verdicts</span><h2>Ce qu'une règle peut décider</h2></div>
+    <div class="tablewrap"><table class="modes plain">
+      <thead><tr><th>Verdict</th><th>Effet</th></tr></thead>
+      <tbody>
+        <tr><td><code>accept</code></td><td>Le paquet passe cette chaîne. S'il existe d'autres chaînes de base sur le même hook (dans d'autres tables), il les traverse encore.</td></tr>
+        <tr><td><code>drop</code></td><td>Le paquet est jeté, définitivement, sans réponse à l'expéditeur.</td></tr>
+        <tr><td><code>reject</code></td><td>Le paquet est jeté et l'expéditeur reçoit un refus (ICMP ou TCP reset).</td></tr>
+        <tr><td><code>jump</code> / <code>goto</code></td><td>Continue dans une autre chaîne (jump revient ensuite, goto non).</td></tr>
+        <tr><td><code>continue</code> / <code>return</code></td><td>Passe à la règle suivante / sort de la chaîne en cours.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Conséquence : un <code>drop</code> dans n'importe quelle table l'emporte. La table <code>brutal</code> bloque donc tout, même si une autre table accepte le paquet.</p>
+    <p class="note">Sources : <a href="https://manpages.debian.org/trixie/nftables/nft.8.en.html" target="_blank" rel="noopener" style="color:var(--accent)">nft(8)</a> · <a href="https://wiki.nftables.org/wiki-nftables/index.php/Configuring_chains" target="_blank" rel="noopener" style="color:var(--accent)">wiki nftables : Configuring chains</a> · <a href="https://wiki.nftables.org/wiki-nftables/index.php/Netfilter_hooks" target="_blank" rel="noopener" style="color:var(--accent)">wiki nftables : Netfilter hooks</a></p>
+  </section>
+</section>
+
+</main>
+<footer>NetKit SIO · le kit réseau et système du labo · vibe codé avec Claude Code · licence MIT. Les calculs se font dans ton navigateur : aucune donnée n'est envoyée.</footer>
+
+<script src="../../assets/glossaire-data.js"></script>
+<script src="../../assets/netkit.js"></script>
+</body>
+</html>

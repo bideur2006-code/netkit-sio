@@ -1,0 +1,8 @@
+{
+  "id": "glossaire",
+  "label": "Glossaire",
+  "mark": ">_",
+  "color": "gris",
+  "desc": "Les commandes réseau à connaître sous Linux, sous Windows en PowerShell, et sur les switchs et routeurs Cisco.",
+  "ordre": 50
+}
