@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les niveaux de RAID · NetKit SIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../assets/netkit.css">
+<script type="application/json" id="netkit-meta">
+{
+ "label": "Les niveaux de RAID",
+ "glyph": "0 1 5",
+ "desc": "RAID 0, 1, 5, 6 et 10 : principe, nombre de disques, capacité utile et pannes supportées, avec les équivalents ZFS de Proxmox (mirror, RAIDZ) et un calculateur.",
+ "sample": "4 × 4 To en RAID 5 → 12 To utiles, 1 panne",
+ "ordre": 10,
+ "see": [
+  ["proxmox/pve-stockage-pbs", "Le RAID protège des pannes de disque, pas des erreurs : il faut aussi des sauvegardes sur un PBS."],
+  ["proxmox/pbs-taches", "Prune, GC, Verify et Sync : faire vivre les sauvegardes."]
+ ]
+}
+</script>
+</head>
+<body data-root="../../" data-page="stockage/raid">
+<div class="appbar"><div class="appbar-in">
+  <a class="back" id="backBtn" href="#accueil" hidden>← Retour</a>
+  <a class="brand" href="../../index.html" aria-label="NetKit SIO, accueil"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:var(--accent)"/><path d="M9.5 22.5V9.5L22.5 22.5V9.5" fill="none" style="stroke:var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><g style="fill:var(--accent-ink)"><circle cx="9.5" cy="22.5" r="3.1"/><circle cx="9.5" cy="9.5" r="3.1"/><circle cx="22.5" cy="22.5" r="3.1"/><circle cx="22.5" cy="9.5" r="3.1"/></g><g style="fill:var(--accent)"><circle cx="9.5" cy="22.5" r="1.2"/><circle cx="9.5" cy="9.5" r="1.2"/><circle cx="22.5" cy="22.5" r="1.2"/><circle cx="22.5" cy="9.5" r="1.2"/></g></svg><span>NetKit <b>SIO</b></span></a>
+  <nav class="crumbs" id="crumbs" aria-label="Fil d'Ariane"></nav>
+  <div class="gsearch" role="search">
+    <span class="ic" aria-hidden="true">⌕</span>
+    <input type="search" id="gsearch" placeholder="Rechercher…  ( / )" aria-label="Rechercher dans NetKit SIO" autocomplete="off" spellcheck="false">
+    <div class="gres" id="gres" hidden></div>
+  </div>
+</div></div>
+
+<main class="wrap">
+
+<section class="view" data-view="stockage/raid">
+  <header>
+    <span class="eyebrow">Stockage</span>
+    <h1>Les niveaux de RAID</h1>
+    <p class="lede">Le RAID regroupe plusieurs disques pour aller plus vite, pour survivre à la panne d'un disque, ou les deux. Chaque niveau fait un compromis différent entre capacité, sécurité et performances. Ce n'est <strong>jamais</strong> une sauvegarde : une suppression ou un rançongiciel est recopié sur tous les disques.</p>
+  </header>
+
+  <div class="tablewrap"><table class="modes plain">
+    <thead><tr><th>Niveau</th><th>Principe</th><th>Disques mini</th><th>Capacité utile</th><th>Pannes supportées</th><th>Points forts / faibles</th><th>Dans Proxmox (ZFS)</th></tr></thead>
+    <tbody>
+      <tr><td><strong>RAID 0</strong><span class="sub">agrégat par bandes</span></td><td>Les données sont découpées et réparties sur tous les disques.</td><td>2</td><td>N × taille</td><td><strong>0</strong> : un disque perdu = tout perdu</td><td>Le plus rapide et aucune perte de place, mais aucune sécurité. Pour du temporaire uniquement.</td><td>RAID0</td></tr>
+      <tr class="target"><td><strong>RAID 1</strong><span class="sub">miroir</span></td><td>Chaque disque contient une copie complète.</td><td>2</td><td>1 × taille</td><td>N − 1</td><td>Simple, lecture rapide, reconstruction facile. On perd la moitié de la place (avec 2 disques). Idéal pour le système.</td><td>RAID1 (mirror)</td></tr>
+      <tr><td><strong>RAID 5</strong><span class="sub">bandes + parité</span></td><td>Données et une parité réparties sur tous les disques.</td><td>3</td><td>(N − 1) × taille</td><td><strong>1</strong></td><td>Bon rapport place/sécurité. Écriture plus lente (calcul de parité). Reconstruction longue et risquée avec de gros disques.</td><td>RAIDZ-1</td></tr>
+      <tr class="target"><td><strong>RAID 6</strong><span class="sub">double parité</span></td><td>Comme le RAID 5, avec deux parités.</td><td>4</td><td>(N − 2) × taille</td><td><strong>2</strong></td><td>Survit à une 2<sup>e</sup> panne pendant la reconstruction. Le bon choix pour de gros disques ou un serveur de sauvegarde.</td><td>RAIDZ-2</td></tr>
+      <tr class="target"><td><strong>RAID 10</strong><span class="sub">miroirs agrégés (1+0)</span></td><td>Des paires en miroir, puis un RAID 0 sur ces paires.</td><td>4 (nombre pair)</td><td>N ÷ 2 × taille</td><td><strong>1</strong> garanti, jusqu'à 1 par paire</td><td>Rapide en lecture et en écriture, reconstruction rapide. On perd la moitié de la place. Idéal pour les disques des VM.</td><td>RAID10</td></tr>
+      <tr><td><strong>RAIDZ-3</strong><span class="sub">triple parité (ZFS)</span></td><td>Trois parités, pas d'équivalent RAID classique courant.</td><td>5</td><td>(N − 3) × taille</td><td><strong>3</strong></td><td>Pour de très grosses grappes de disques d'archivage.</td><td>RAIDZ-3</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">On croise aussi le <strong>RAID 50</strong> et le <strong>RAID 60</strong> : plusieurs grappes RAID 5 (ou 6) agrégées en RAID 0, sur les grosses baies. Et le <strong>JBOD</strong> : des disques simplement mis bout à bout, sans aucune redondance.</p>
+
+  <div class="tools">
+    <div class="panel">
+      <div class="panel-head"><span class="eyebrow">Calculateur</span><h2>Combien d'espace utile ?</h2>
+        <p>Indique le nombre de disques et la taille d'un disque (tous identiques : en RAID, le plus petit disque fixe la taille de tous).</p></div>
+      <div class="field">
+        <label for="raidN">Nombre de disques</label>
+        <input type="text" id="raidN" value="4" inputmode="numeric" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="raidT">Taille d'un disque, en To</label>
+        <input type="text" id="raidT" value="4" inputmode="decimal" autocomplete="off" spellcheck="false">
+        <div class="chips">
+          <button class="chip" data-n="2" data-t="1">2 × 1 To</button>
+          <button class="chip" data-n="4" data-t="4">4 × 4 To</button>
+          <button class="chip" data-n="6" data-t="2">6 × 2 To</button>
+          <button class="chip" data-n="8" data-t="12">8 × 12 To</button>
+        </div>
+      </div>
+      <p class="note">Capacité brute, avant le système de fichiers. ZFS garde en plus un peu de place pour lui, et il vaut mieux ne pas remplir un pool à plus de 80 %. Un disque vendu « 4 To » affiche environ 3,6 Tio dans Proxmox (1 To = 10<sup>12</sup> octets, 1 Tio = 2<sup>40</sup>).</p>
+    </div>
+    <div class="panel" id="raidOut"></div>
+  </div>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Choisir</span><h2>Quel RAID pour quoi ?</h2></div>
+    <div class="steps">
+      <div class="step"><span class="n">01</span><div class="body"><span class="t"><strong>Système de l'hyperviseur</strong> (2 petits disques ou SSD) : <strong>RAID 1</strong>. Proxmox l'installe tout seul : à l'installation, Target Harddisk → Options → Filesystem <code>zfs (RAID1)</code>.</span></div></div>
+      <div class="step"><span class="n">02</span><div class="body"><span class="t"><strong>Disques des VM</strong>, où les performances comptent : <strong>RAID 10</strong> (ZFS RAID10), de préférence sur SSD.</span></div></div>
+      <div class="step"><span class="n">03</span><div class="body"><span class="t"><strong>Serveur de sauvegarde ou de fichiers</strong>, où la place compte : <strong>RAID 6</strong> (RAIDZ-2). Le RAID 5 avec des disques de plusieurs To est déconseillé : pendant les heures de reconstruction, une 2<sup>e</sup> panne fait tout perdre.</span></div></div>
+      <div class="step"><span class="n">04</span><div class="body"><span class="t"><strong>Jamais de RAID 0</strong> pour des données à garder.</span></div></div>
+    </div>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Matériel ou logiciel</span><h2>Carte RAID ou ZFS ?</h2></div>
+    <div class="tablewrap"><table class="modes plain">
+      <thead><tr><th></th><th>RAID matériel (carte RAID)</th><th>RAID logiciel (ZFS, mdadm, Windows)</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Qui gère</strong></td><td>La carte, avant le système : l'OS ne voit qu'un seul disque.</td><td>Le système d'exploitation, qui voit chaque disque.</td></tr>
+        <tr><td><strong>Avantages</strong></td><td>Cache avec batterie, indépendant de l'OS, configuré dans le BIOS de la carte.</td><td>Gratuit, pas de dépendance à un modèle de carte. ZFS vérifie l'intégrité des données (checksums) et fait des snapshots.</td></tr>
+        <tr><td><strong>Limites</strong></td><td>Si la carte meurt, il faut souvent la même pour relire les disques.</td><td>Consomme un peu de CPU et de RAM (ZFS aime la RAM).</td></tr>
+      </tbody>
+    </table></div>
+    <p class="callout">Ne mets <strong>jamais ZFS sur une carte RAID matérielle</strong> : ZFS doit voir les disques directement. Passe la carte en mode HBA (ou « IT mode », « JBOD »), ou utilise les ports SATA de la carte mère.</p>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Dans Proxmox</span><h2>Créer et surveiller un pool ZFS</h2></div>
+    <div class="steps">
+      <div class="step"><span class="n">01</span><div class="body"><span class="t"><strong>Créer</strong> : nœud → Disks → ZFS → <strong>Create: ZFS</strong>, cocher les disques vides, choisir le RAID Level (Single Disk, Mirror, RAID10, RAIDZ, RAIDZ2, RAIDZ3). Les disques doivent être vierges : Disks → Wipe Disk sinon.</span></div></div>
+      <div class="step"><span class="n">02</span><div class="body"><span class="t"><strong>Surveiller</strong> : nœud → Disks → ZFS → le pool doit être <strong>ONLINE</strong>. Un pool <strong>DEGRADED</strong> a perdu un disque : il marche encore mais n'est plus protégé.</span></div></div>
+      <div class="step"><span class="n">03</span><div class="body"><span class="t"><strong>Remplacer un disque mort</strong> : voir la commande ci-dessous, puis attendre la fin du <em>resilver</em> (la reconstruction).</span></div></div>
+    </div>
+    <div class="code"><button class="copy">Copier</button><pre><span class="cm"># état des pools et des disques</span>
+zpool status
+<span class="cm"># place utilisée et libre</span>
+zpool list
+<span class="cm"># remplacer le disque mort par le nouveau (noms dans /dev/disk/by-id/)</span>
+zpool replace tank /dev/disk/by-id/ata-ANCIEN /dev/disk/by-id/ata-NOUVEAU
+<span class="cm"># vérifier toutes les données (Proxmox le planifie déjà chaque mois)</span>
+zpool scrub tank</pre></div>
+    <p class="note">Sources : <a href="https://pve.proxmox.com/wiki/ZFS_on_Linux" target="_blank" rel="noopener" style="color:var(--accent)">Proxmox VE : ZFS on Linux</a> · <a href="https://openzfs.github.io/openzfs-docs/" target="_blank" rel="noopener" style="color:var(--accent)">Documentation OpenZFS</a></p>
+  </section>
+</section>
+
+</main>
+<footer>NetKit SIO · le kit réseau et système du labo · vibe codé avec Claude Code · licence MIT. Les calculs se font dans ton navigateur : aucune donnée n'est envoyée.</footer>
+
+<script src="../../assets/glossaire-data.js"></script>
+<script src="../../assets/netkit.js"></script>
+<script src="raid.js"></script>
+</body>
+</html>

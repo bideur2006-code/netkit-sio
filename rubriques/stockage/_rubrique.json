@@ -1,0 +1,8 @@
+{
+  "id": "stockage",
+  "label": "Stockage",
+  "mark": "RAID",
+  "color": "sarcelle",
+  "desc": "Disques et redondance : les niveaux de RAID, leurs équivalents ZFS dans Proxmox, et la capacité réellement utilisable.",
+  "ordre": 85
+}
