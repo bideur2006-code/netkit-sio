@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Console xterm.js pour les VM Linux · NetKit SIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../assets/netkit.css">
+<script type="application/json" id="netkit-meta">
+{
+ "label": "Console xterm.js pour les VM Linux",
+ "glyph": ">_",
+ "desc": "Ajouter un port série aux VM Linux pour avoir la console texte xterm.js (copier-coller, redimensionnement), sans perdre noVNC. Avec un script pour toutes les VM d'un coup.",
+ "sample": "qm set 101 --serial0 socket",
+ "sub": "Proxmox VE",
+ "ordre": 40,
+ "see": [
+  [
+   "glossaire/linux-utiles",
+   "Les commandes Linux utiles, dont systemctl et les comptes."
+  ],
+  [
+   "proxmox/pve-stockage-pbs",
+   "Brancher Proxmox VE sur le PBS."
+  ]
+ ]
+}
+</script>
+</head>
+<body data-root="../../" data-page="proxmox/xterm-serie">
+<div class="appbar"><div class="appbar-in">
+  <a class="back" id="backBtn" href="#accueil" hidden>← Retour</a>
+  <a class="brand" href="../../index.html" aria-label="NetKit SIO, accueil"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:var(--accent)"/><path d="M9.5 22.5V9.5L22.5 22.5V9.5" fill="none" style="stroke:var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><g style="fill:var(--accent-ink)"><circle cx="9.5" cy="22.5" r="3.1"/><circle cx="9.5" cy="9.5" r="3.1"/><circle cx="22.5" cy="22.5" r="3.1"/><circle cx="22.5" cy="9.5" r="3.1"/></g><g style="fill:var(--accent)"><circle cx="9.5" cy="22.5" r="1.2"/><circle cx="9.5" cy="9.5" r="1.2"/><circle cx="22.5" cy="22.5" r="1.2"/><circle cx="22.5" cy="9.5" r="1.2"/></g></svg><span>NetKit <b>SIO</b></span></a>
+  <nav class="crumbs" id="crumbs" aria-label="Fil d'Ariane"></nav>
+  <div class="gsearch" role="search">
+    <span class="ic" aria-hidden="true">⌕</span>
+    <input type="search" id="gsearch" placeholder="Rechercher…  ( / )" aria-label="Rechercher dans NetKit SIO" autocomplete="off" spellcheck="false">
+    <div class="gres" id="gres" hidden></div>
+  </div>
+</div></div>
+
+<main class="wrap">
+
+<section class="view" data-view="proxmox/xterm-serie">
+  <header>
+    <span class="eyebrow">Proxmox · Proxmox VE</span>
+    <h1>Console xterm.js pour les VM Linux</h1>
+    <p class="lede">noVNC affiche l'écran de la VM comme une image : pas de vrai copier-coller, police floue. xterm.js est un vrai terminal dans le navigateur, branché sur le port série de la VM. Les deux peuvent coexister : on ajoute le port série sans toucher à l'affichage.</p>
+  </header>
+
+  <div class="tablewrap"><table class="modes plain">
+    <thead><tr><th>Console</th><th>Ce qu'elle affiche</th><th>Quand s'en servir</th></tr></thead>
+    <tbody>
+      <tr><td><strong>noVNC</strong></td><td>L'écran graphique : GRUB, démarrage, bureau, installateur.</td><td>Installation, panne au démarrage, VM avec bureau.</td></tr>
+      <tr class="target"><td><strong>xterm.js</strong></td><td>Un terminal texte relié au port série <code>ttyS0</code>.</td><td>Administration au quotidien : copier-coller fiable, fenêtre redimensionnable.</td></tr>
+      <tr><td><strong>SPICE</strong></td><td>L'écran graphique, dans un client externe (remote-viewer).</td><td>Bureau confortable : son, USB, plusieurs écrans.</td></tr>
+    </tbody>
+  </table></div>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Une seule VM, à la main</span><h2>Les trois étapes</h2></div>
+    <div class="steps">
+      <div class="step"><span class="n">01</span><div class="body"><span class="t">Sur le <strong>nœud Proxmox</strong> : VM → Hardware → Add → <strong>Serial Port</strong> (numéro 0), ou en ligne de commande <code>qm set 101 --serial0 socket</code>. Ne change <strong>pas</strong> Display : noVNC reste disponible.</span></div></div>
+      <div class="step"><span class="n">02</span><div class="body"><span class="t">Dans la <strong>VM Linux</strong> : <code>sudo systemctl enable serial-getty@ttyS0.service</code> pour avoir un login sur le port série.</span></div></div>
+      <div class="step"><span class="n">03</span><div class="body"><span class="t"><strong>Shutdown puis Start</strong> depuis Proxmox : un reboot dans la VM ne suffit pas pour un nouveau matériel. Ensuite Console ▾ → <strong>xterm.js</strong>, et appuie sur Entrée pour faire apparaître le login.</span></div></div>
+    </div>
+    <p class="callout">Les commandes <code>qm</code> se lancent sur le nœud Proxmox, jamais dans la VM : dans la VM, elles n'existent pas.</p>
+  </section>
+
+  <div class="tools">
+    <div class="panel">
+      <div class="panel-head"><span class="eyebrow">Toutes les VM Linux d'un nœud</span><h2>Le script</h2>
+        <p>Pour chaque VM dont le type d'OS est <code>Linux</code> (<code>ostype: l26</code>) : ajoute <code>serial0</code> s'il manque, puis active <code>serial-getty@ttyS0</code> dans la VM par le QEMU Guest Agent. À la fin, il liste les VM à éteindre puis redémarrer, et celles où l'agent n'a pas répondu. <a href="../../assets/scripts/proxmox-serial-xterm.sh" download style="color:var(--accent)">Télécharger proxmox-serial-xterm.sh</a></p></div>
+      <div class="code"><button class="copy">Copier</button><pre>#!/bin/bash
+# proxmox-serial-xterm.sh
+# Ajoute un port série (serial0) aux VM Linux pour pouvoir utiliser xterm.js,
+# tout en gardant l'affichage graphique actuel (noVNC reste disponible).
+# Active aussi le login sur ttyS0 dans l'invité via le QEMU Guest Agent.
+#
+# À lancer en root sur CHAQUE nœud Proxmox (qm ne voit que les VM locales).
+# Usage : ./proxmox-serial-xterm.sh [--dry-run]
+
+set -u
+DRYRUN=0
+[ "${1:-}" = "--dry-run" ] &amp;&amp; DRYRUN=1 &amp;&amp; echo "=== MODE SIMULATION : aucune modification ==="
+
+A_REDEMARRER=()
+A_FAIRE_A_LA_MAIN=()
+
+for vmid in $(qm list | awk 'NR&gt;1 {print $1}'); do
+    conf=$(qm config "$vmid")
+
+    # Uniquement les VM déclarées "Linux" (ostype l26)
+    grep -q '^ostype: l26' &lt;&lt;&lt;"$conf" || continue
+
+    name=$(awk '/^name:/ {print $2}' &lt;&lt;&lt;"$conf")
+    tag="[$vmid $name]"
+    template=0
+    grep -q '^template: 1' &lt;&lt;&lt;"$conf" &amp;&amp; template=1
+
+    # 1. Port série côté Proxmox (l'affichage VGA n'est PAS modifié -&gt; noVNC conservé)
+    if grep -q '^serial0:' &lt;&lt;&lt;"$conf"; then
+        echo "$tag serial0 déjà présent"
+    else
+        echo "$tag ajout de serial0 (socket)"
+        [ $DRYRUN = 0 ] &amp;&amp; qm set "$vmid" --serial0 socket &gt;/dev/null
+        [ $template = 0 ] &amp;&amp; A_REDEMARRER+=("$vmid $name")
+    fi
+
+    # 2. Console de login sur ttyS0 dans l'invité, via le guest agent
+    if [ $template = 1 ]; then
+        echo "$tag template : rien à faire dans l'invité"
+    elif qm guest cmd "$vmid" ping &gt;/dev/null 2&gt;&amp;1; then
+        echo "$tag activation de serial-getty@ttyS0 dans l'invité"
+        [ $DRYRUN = 0 ] &amp;&amp; qm guest exec "$vmid" -- systemctl enable serial-getty@ttyS0.service &gt;/dev/null
+    else
+        echo "$tag ⚠ guest agent injoignable (VM éteinte ou agent absent)"
+        A_FAIRE_A_LA_MAIN+=("$vmid $name")
+    fi
+done
+
+echo
+if [ ${#A_REDEMARRER[@]} -gt 0 ]; then
+    echo "VM à ÉTEINDRE puis DÉMARRER depuis Proxmox (un reboot invité ne suffit pas) :"
+    printf '  - %s\n' "${A_REDEMARRER[@]}"
+fi
+if [ ${#A_FAIRE_A_LA_MAIN[@]} -gt 0 ]; then
+    echo "VM où lancer à la main, dans l'invité : systemctl enable serial-getty@ttyS0.service"
+    printf '  - %s\n' "${A_FAIRE_A_LA_MAIN[@]}"
+fi</pre></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><span class="eyebrow">Sur chaque nœud, en root</span><h2>Le lancer</h2>
+        <p><code>qm</code> ne voit que les VM du nœud où il tourne : dans un cluster, lance le script sur chaque nœud.</p></div>
+      <div class="code"><button class="copy">Copier</button><pre><span class="cm"># depuis ton poste</span>
+scp proxmox-serial-xterm.sh root@pve-01:/root/
+ssh root@pve-01
+chmod +x proxmox-serial-xterm.sh
+<span class="cm"># simulation : affiche ce qui serait fait, sans rien changer</span>
+./proxmox-serial-xterm.sh --dry-run
+<span class="cm"># pour de vrai</span>
+./proxmox-serial-xterm.sh</pre></div>
+      <dl class="kv">
+        <div><dt>« agent injoignable »</dt><dd>VM éteinte ou agent absent<span class="sub">Dans la VM : <code>sudo apt install qemu-guest-agent</code>, cocher Options → QEMU Guest Agent, ou faire l'étape 02 à la main.</span></dd></div>
+        <div><dt>VM Linux ignorée</dt><dd>type d'OS pas sur Linux<span class="sub">Options → OS Type → Linux, puis relancer le script.</span></dd></div>
+        <div><dt>xterm.js tout noir</dt><dd>pas de login sur ttyS0<span class="sub">Appuyer sur Entrée ; sinon vérifier <code>systemctl status serial-getty@ttyS0</code> dans la VM, et que la VM a bien été éteinte puis redémarrée.</span></dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Pour aller plus loin</span><h2>Limites et astuces</h2></div>
+    <div class="steps">
+      <div class="step"><span class="n">01</span><div class="body"><span class="t"><strong>Voir aussi GRUB et le démarrage</strong> dans xterm.js : ajouter <code>console=tty0 console=ttyS0,115200</code> à <code>GRUB_CMDLINE_LINUX</code> dans <code>/etc/default/grub</code>, puis <code>sudo update-grub</code> (Debian) ou <code>sudo grub2-mkconfig -o /boot/grub2/grub.cfg</code> (Fedora, Rocky). Le script ne le fait pas : la commande change selon la distribution.</span></div></div>
+      <div class="step"><span class="n">02</span><div class="body"><span class="t"><strong>Nouvelles VM</strong> : ajoute <code>serial0</code> à ton template Linux, tous les clones l'auront d'office.</span></div></div>
+      <div class="step"><span class="n">03</span><div class="body"><span class="t"><strong>Windows</strong> : pas concerné, xterm.js ne sert qu'aux systèmes qui ont une console texte sur le port série.</span></div></div>
+    </div>
+    <p class="note">Sources : <a href="https://pve.proxmox.com/wiki/Serial_Terminal" target="_blank" rel="noopener" style="color:var(--accent)">Proxmox VE : Serial Terminal</a> · <a href="https://pve.proxmox.com/pve-docs/qm.1.html" target="_blank" rel="noopener" style="color:var(--accent)">Proxmox VE : qm</a></p>
+  </section>
+</section>
+
+</main>
+<footer>NetKit SIO · le kit réseau et système du labo · vibe codé avec Claude Code · licence MIT. Les calculs se font dans ton navigateur : aucune donnée n'est envoyée.</footer>
+
+<script src="../../assets/glossaire-data.js"></script>
+<script src="../../assets/netkit.js"></script>
+</body>
+</html>

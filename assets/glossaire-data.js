@@ -129,6 +129,24 @@ window.NETKIT_GL = {
     "hostnamectl",
     "Nom de la machine et informations système.",
     "Identifier la machine sur laquelle on travaille."
+   ],
+   [
+    "Utilisateurs",
+    "getent passwd",
+    "Liste tous les comptes : locaux, et ceux de l'annuaire (LDAP, AD) si la machine y est reliée. Format login:x:UID:GID:nom:dossier:shell.",
+    "Les vrais utilisateurs ont un UID ≥ 1000 ; en dessous, ce sont des comptes système."
+   ],
+   [
+    "Utilisateurs",
+    "who",
+    "Utilisateurs connectés en ce moment (console, SSH).",
+    "Voir qui est sur la machine avant de la redémarrer."
+   ],
+   [
+    "Utilisateurs",
+    "id <utilisateur>",
+    "UID, GID et groupes d'un compte.",
+    "Vérifier qu'un compte est bien dans le groupe sudo (Debian) ou wheel (Fedora, Rocky)."
    ]
   ]
  },
@@ -364,6 +382,36 @@ window.NETKIT_GL = {
     "Journaux",
     "sudo dmesg | grep -i <interface>",
     "Messages du noyau sur l'interface (lien, erreurs, DAD)."
+   ],
+   [
+    "Utilisateurs",
+    "awk -F: '$3>=1000 && $3<65534 {print $1}' /etc/passwd",
+    "Seulement les comptes humains locaux (UID ≥ 1000, sans nobody)."
+   ],
+   [
+    "Utilisateurs",
+    "getent group <groupe>",
+    "Membres d'un groupe (ex. getent group sudo)."
+   ],
+   [
+    "Utilisateurs",
+    "w",
+    "Qui est connecté, depuis où, et ce qu'il fait."
+   ],
+   [
+    "Utilisateurs",
+    "last -n 10",
+    "Les 10 dernières connexions : qui, d'où, quand."
+   ],
+   [
+    "Utilisateurs",
+    "pveum user list",
+    "Comptes Proxmox VE (realms pam, pve, LDAP…). Sur un nœud PVE, en root."
+   ],
+   [
+    "Utilisateurs",
+    "proxmox-backup-manager user list",
+    "Comptes du Proxmox Backup Server (ex. entreprise@pbs). Sur le PBS, en root."
    ]
   ]
  },
@@ -638,6 +686,18 @@ window.NETKIT_GL = {
     "(config)#",
     "username admin secret <motdepasse>",
     "Compte local pour SSH."
+   ],
+   [
+    "Sécurité",
+    "#",
+    "show running-config | include username",
+    "Liste les comptes locaux configurés."
+   ],
+   [
+    "Sécurité",
+    "#",
+    "show users",
+    "Sessions ouvertes sur l'équipement (console, VTY/SSH)."
    ],
    [
     "SSH",
@@ -946,6 +1006,18 @@ window.NETKIT_GL = {
     "Vérifier que le pare-feu ne bloque pas le flux testé."
    ],
    [
+    "Utilisateurs",
+    "Get-LocalUser",
+    "Liste les comptes locaux de la machine, avec la colonne Enabled.",
+    "Un compte désactivé reste listé : regarder Enabled."
+   ],
+   [
+    "Utilisateurs",
+    "whoami /all",
+    "Compte courant, ses groupes et ses privilèges.",
+    "Vérifier que la session est bien administrateur."
+   ],
+   [
     "Aide",
     "Get-Help <commande> -Examples",
     "Exemples d'utilisation d'une commande.",
@@ -1074,6 +1146,21 @@ window.NETKIT_GL = {
     "Mises à jour Windows installées."
    ],
    [
+    "Utilisateurs",
+    "net user",
+    "Liste les comptes locaux (marche aussi dans cmd). net user <login> /domain pour un compte du domaine."
+   ],
+   [
+    "Utilisateurs",
+    "Get-LocalGroupMember Administrateurs",
+    "Membres du groupe Administrateurs local (Administrators sur un Windows en anglais)."
+   ],
+   [
+    "Utilisateurs",
+    "query user",
+    "Sessions ouvertes sur le serveur, en console et en RDP."
+   ],
+   [
     "Domaine",
     "Add-Computer -DomainName <domaine> -Restart",
     "Joint la machine à un domaine Active Directory."
@@ -1087,6 +1174,16 @@ window.NETKIT_GL = {
     "Domaine",
     "New-ADUser -Name \"<nom>\" -SamAccountName <login> -AccountPassword (Read-Host -AsSecureString) -Enabled $true",
     "Crée un utilisateur Active Directory."
+   ],
+   [
+    "Domaine",
+    "Get-ADUser -Filter * | Select-Object Name, SamAccountName, Enabled",
+    "Liste tous les utilisateurs du domaine Active Directory (module ActiveDirectory, RSAT)."
+   ],
+   [
+    "Domaine",
+    "Search-ADAccount -AccountDisabled -UsersOnly",
+    "Comptes AD désactivés."
    ],
    [
     "Journaux",

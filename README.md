@@ -14,7 +14,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-1f5fbf?style=flat-square"></a>
   <img alt="HTML, CSS et JavaScript sans dépendance" src="https://img.shields.io/badge/HTML%20%C2%B7%20CSS%20%C2%B7%20JS-sans%20d%C3%A9pendance-25803f?style=flat-square">
-  <img alt="24 outils" src="https://img.shields.io/badge/outils-24-6a3fc7?style=flat-square">
+  <img alt="25 outils" src="https://img.shields.io/badge/outils-25-6a3fc7?style=flat-square">
   <img alt="Vibe codé avec Claude Code" src="https://img.shields.io/badge/vibe%20cod%C3%A9%20avec-Claude%20Code-b8357f?style=flat-square">
   <img alt="BTS SIO" src="https://img.shields.io/badge/BTS-SIO-a07800?style=flat-square">
 </p>
@@ -38,7 +38,7 @@ Chaque rubrique a la couleur d'un câble, comme dans une baie de brassage : on s
 | <img src="https://img.shields.io/badge/-%20%20%20-5f6b77?style=flat-square" alt="" height="14"> | **Glossaire** | Linux, PowerShell et Cisco IOS : « à retenir absolument » et « commandes utiles », avec recherche et bouton Copier |
 | <img src="https://img.shields.io/badge/-%20%20%20-b8357f?style=flat-square" alt="" height="14"> | **VPN** | IPsec pfSense (Remote Gateway) · FortiGate (Policy & Routing), avec schémas |
 | <img src="https://img.shields.io/badge/-%20%20%20-25803f?style=flat-square" alt="" height="14"> | **Services** | Nextcloud : changer l'IP du serveur LDAP sans tout casser |
-| <img src="https://img.shields.io/badge/-%20%20%20-a07800?style=flat-square" alt="" height="14"> | **Proxmox** | Ajouter un stockage PBS · Un utilisateur par entreprise (namespaces, droits) · Prune, GC, Verify et Sync |
+| <img src="https://img.shields.io/badge/-%20%20%20-a07800?style=flat-square" alt="" height="14"> | **Proxmox** | Ajouter un stockage PBS · Un utilisateur par entreprise (namespaces, droits) · Prune, GC, Verify et Sync · Console xterm.js pour les VM Linux (avec script) |
 
 Et en bas de l'accueil, des **prompts prêts à copier** pour faire ajouter un outil par une IA en respectant la structure du projet.
 
