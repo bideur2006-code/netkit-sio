@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bastion SSH et ProxyJump · NetKit SIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../assets/netkit.css">
+<script type="application/json" id="netkit-meta">
+{
+ "label": "Bastion SSH et ProxyJump",
+ "glyph": "-J",
+ "desc": "Rebondir par un bastion avec ssh -J, limiter qui va où (PermitOpen) et empêcher de contourner le bastion (pare-feu, AllowUsers). Schéma des 4 cas.",
+ "sample": "ssh -J admin@10.0.10.5 root@10.0.99.10",
+ "sub": "SSH",
+ "ordre": 10,
+ "see": [
+  ["filtrage/commandes", "Tester un pare-feu depuis une autre machine."],
+  ["vpn/tests-site-a-site", "Vérifier qu'un flux interdit est bien bloqué."],
+  ["filtrage/generateur", "Écrire la règle nftables qui n'autorise le SSH que depuis le bastion."]
+ ]
+}
+</script>
+</head>
+<body data-root="../../" data-page="acces/bastion-ssh">
+<div class="appbar"><div class="appbar-in">
+  <a class="back" id="backBtn" href="#accueil" hidden>← Retour</a>
+  <a class="brand" href="../../index.html" aria-label="NetKit SIO, accueil"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:var(--accent)"/><path d="M9.5 22.5V9.5L22.5 22.5V9.5" fill="none" style="stroke:var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><g style="fill:var(--accent-ink)"><circle cx="9.5" cy="22.5" r="3.1"/><circle cx="9.5" cy="9.5" r="3.1"/><circle cx="22.5" cy="22.5" r="3.1"/><circle cx="22.5" cy="9.5" r="3.1"/></g><g style="fill:var(--accent)"><circle cx="9.5" cy="22.5" r="1.2"/><circle cx="9.5" cy="9.5" r="1.2"/><circle cx="22.5" cy="22.5" r="1.2"/><circle cx="22.5" cy="9.5" r="1.2"/></g></svg><span>NetKit <b>SIO</b></span></a>
+  <nav class="crumbs" id="crumbs" aria-label="Fil d'Ariane"></nav>
+  <div class="gsearch" role="search">
+    <span class="ic" aria-hidden="true">⌕</span>
+    <input type="search" id="gsearch" placeholder="Rechercher…  ( / )" aria-label="Rechercher dans NetKit SIO" autocomplete="off" spellcheck="false">
+    <div class="gres" id="gres" hidden></div>
+  </div>
+</div></div>
+
+<main class="wrap">
+
+<section class="view" data-view="acces/bastion-ssh">
+  <header>
+    <span class="eyebrow">Accès admin · SSH · Sécurité</span>
+    <h1>Bastion SSH et ProxyJump</h1>
+    <p class="lede">Un bastion est le seul point d'entrée SSH vers les réseaux d'administration. Avec <code>ssh -J</code>, ton poste passe par lui pour joindre un équipement qu'il ne peut pas atteindre directement. Le bastion décide <strong>qui va où</strong>, le pare-feu empêche de <strong>le contourner</strong>.</p>
+  </header>
+
+  <div class="tablewrap"><table class="modes plain">
+    <thead><tr><th>Élément (exemple)</th><th>Adresse</th><th>Rôle</th></tr></thead>
+    <tbody>
+      <tr><td>Ton poste</td><td><code>10.0.100.50</code></td><td>LAN employés</td></tr>
+      <tr class="target"><td>Bastion</td><td><code>10.0.10.5</code></td><td>Seul point d'entrée SSH, relaie les connexions</td></tr>
+      <tr><td>srv-dc-01 (AD)</td><td><code>10.0.90.11</code></td><td>Serveur, VLAN 90</td></tr>
+      <tr><td>Proxmox</td><td><code>10.0.99.10</code></td><td>Hyperviseur, VLAN 99 (management)</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Adresses fictives : remplace-les par celles de ton plan d'adressage.</p>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Le principe</span><h2>Comment marche ssh -J</h2></div>
+    <div class="steps">
+      <div class="step"><span class="n">01</span><div class="body"><span class="t">Ton poste ouvre une session SSH vers le <strong>bastion</strong> et s'y authentifie.</span></div></div>
+      <div class="step"><span class="n">02</span><div class="body"><span class="t">Il demande au bastion d'ouvrir un simple <strong>tuyau TCP</strong> vers <code>cible:22</code>. Le bastion ne lance aucun shell.</span></div></div>
+      <div class="step"><span class="n">03</span><div class="body"><span class="t">Dans ce tuyau, ton poste ouvre une <strong>deuxième session SSH directement avec la cible</strong>. Le chiffrement va de bout en bout : le bastion relaie des octets chiffrés et tes clés privées restent sur ton poste.</span></div></div>
+    </div>
+    <p class="note"><strong>Pas de route poussée :</strong> ton poste n'a besoin d'aucune route vers la cible, c'est le bastion qui la joint avec ses propres routes. C'est la différence avec un VPN (OpenVPN, WireGuard), qui pousse des routes et fait de ton poste un membre du réseau distant.</p>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Qui bloque quoi</span><h2>Deux couches, deux rôles</h2></div>
+    <div class="tablewrap"><table class="modes plain">
+      <thead><tr><th>Couche</th><th>Ce qu'elle bloque</th><th>Ce qu'elle ne voit pas</th></tr></thead>
+      <tbody>
+        <tr class="target"><td><strong>Bastion</strong> (<code>sshd_config</code>)</td><td>Qui a le droit d'aller vers quel équipement, <em>quand on passe par lui</em></td><td>Une connexion qui part directement du poste vers l'équipement</td></tr>
+        <tr class="target"><td><strong>Pare-feu</strong></td><td>Les chemins réseau : oblige à passer par le bastion</td><td>L'utilisateur : il ne voit que des IP et des ports</td></tr>
+        <tr><td><strong>Cible</strong> (<code>AllowUsers</code>)</td><td>Filet de sécurité si une règle du pare-feu est mal faite</td><td>—</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Le fichier <code>~/.ssh/config</code> du poste n'est <strong>pas</strong> un contrôle d'accès : ce n'est qu'un raccourci côté client, chacun y écrit ce qu'il veut.</p>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Exemple</span><h2>Ton compte n'a le droit d'aller que sur l'AD</h2></div>
+    <div class="check" style="grid-template-columns:minmax(0,1fr)">
+      <div class="field">
+        <span class="code-label">Bastion : /etc/ssh/sshd_config</span>
+        <div class="code"><button class="copy">Copier</button><pre>Match User toi
+    AllowTcpForwarding yes
+    PermitOpen 10.0.90.11:22      <span class="cm"># AD seulement</span>
+    PermitTTY no                  <span class="cm"># pas de shell sur le bastion</span>
+    ForceCommand /bin/false
+    X11Forwarding no
+    AllowAgentForwarding no</pre></div>
+        <p class="note">Un bloc <code>Match</code> par utilisateur ou par groupe (<code>Match Group admins-reseau</code>). Plusieurs cibles : <code>PermitOpen 10.0.90.11:22 10.0.90.12:22</code>. Les blocs <code>Match</code> vont <strong>à la fin</strong> du fichier.</p>
+      </div>
+      <div class="field">
+        <span class="code-label">Pare-feu : règle sur l'interface LAN employés</span>
+        <div class="code"><button class="copy">Copier</button><pre>Vers 10.0.90.0/24 et 10.0.99.0/24, port TCP 22 :
+  autorisé   depuis 10.0.10.5 (bastion)
+  bloqué     depuis tout le reste (LAN employés, VPN nomades…)</pre></div>
+        <p class="note">Sur pfSense ou FortiGate : une règle <em>pass</em> source = bastion, puis une règle <em>block</em> source = any, dans cet ordre (la première qui correspond gagne).</p>
+      </div>
+      <div class="field">
+        <span class="code-label">Cible (Linux, Proxmox) : /etc/ssh/sshd_config</span>
+        <div class="code"><button class="copy">Copier</button><pre>AllowUsers admin@10.0.10.5 root@10.0.10.5   <span class="cm"># accepte seulement depuis le bastion</span>
+PasswordAuthentication no</pre></div>
+        <p class="note">Sur un switch ou un pare-feu, l'équivalent est la liste des IP autorisées à l'administrer (<em>trusted hosts</em> sur FortiGate, ACL de gestion sur un switch).</p>
+      </div>
+      <div class="field">
+        <span class="code-label">Appliquer et vérifier la config (sur le bastion)</span>
+        <div class="code"><button class="copy">Copier</button><pre>sudo sshd -t &amp;&amp; sudo systemctl reload ssh         <span class="cm"># -t : erreur de syntaxe = pas de reload</span>
+sudo sshd -T -C user=toi,host=x,addr=10.0.100.50 | grep -Ei 'permitopen|tcpforwarding|permittty'</pre></div>
+        <p class="note"><code>sshd -T -C</code> affiche la config <strong>effective</strong> pour cet utilisateur : on voit si le bloc <code>Match</code> s'applique bien. Garde une session ouverte pendant le reload pour ne pas t'enfermer dehors.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Cas 1</span><h2>Par le bastion, vers l'AD</h2></div>
+    <div class="code"><button class="copy">Copier</button><pre>ssh -J toi@10.0.10.5 admin@10.0.90.11</pre></div>
+    <figure class="diagram"><div class="diagwrap" style="color:var(--ink)"><svg viewBox="0 0 910 150" role="img" aria-label="Poste, pare-feu, bastion, AD : flèches vertes jusqu&#x27;à l&#x27;AD. 10.0.90.11 est dans PermitOpen, la connexion est relayée."><defs><marker id="b1g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--c-vert)"/></marker><marker id="b1r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--c-rouge)"/></marker><marker id="b1w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--warn)"/></marker></defs><g><rect x="20" y="30" width="170" height="74" rx="8" style="fill:var(--surface);stroke:var(--c-bleu)" stroke-width="2"/><text x="105.0" y="62" text-anchor="middle" font-size="15" font-weight="700" style="fill:currentColor">Ton poste</text><text x="105.0" y="84" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">10.0.100.50</text></g><g><rect x="250" y="30" width="170" height="74" rx="8" style="fill:var(--surface);stroke:var(--c-jaune)" stroke-width="2"/><text x="335.0" y="62" text-anchor="middle" font-size="15" font-weight="700" style="fill:currentColor">Pare-feu</text><text x="335.0" y="84" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">pfSense / FortiGate</text></g><g><rect x="480" y="30" width="170" height="74" rx="8" style="fill:var(--surface);stroke:var(--c-violet)" stroke-width="2"/><text x="565.0" y="62" text-anchor="middle" font-size="15" font-weight="700" style="fill:currentColor">Bastion</text><text x="565.0" y="84" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">10.0.10.5</text></g><g><rect x="720" y="30" width="170" height="74" rx="8" style="fill:var(--surface);stroke:var(--c-sarcelle)" stroke-width="2"/><text x="805.0" y="62" text-anchor="middle" font-size="15" font-weight="700" style="fill:currentColor">AD</text><text x="805.0" y="84" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">10.0.90.11</text></g><line x1="190" y1="67.0" x2="247" y2="67.0" style="stroke:var(--c-vert)" stroke-width="3" marker-end="url(#b1g)"/><line x1="420" y1="67.0" x2="477" y2="67.0" style="stroke:var(--c-vert)" stroke-width="3" marker-end="url(#b1g)"/><line x1="650" y1="67.0" x2="717" y2="67.0" style="stroke:var(--c-vert)" stroke-width="3" marker-end="url(#b1g)"/><text x="565.0" y="134" text-anchor="middle" font-size="13" font-weight="700" style="fill:var(--c-vert)">10.0.90.11 est dans PermitOpen → relayé</text></svg></div><figcaption><strong style="color:var(--c-vert)">Connecté : l'AD est dans ton PermitOpen, le bastion relaie.</strong></figcaption></figure>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Cas 2</span><h2>Par le bastion, vers le Proxmox</h2></div>
+    <div class="code"><button class="copy">Copier</button><pre>ssh -J toi@10.0.10.5 root@10.0.99.10</pre></div>
+    <figure class="diagram"><div class="diagwrap" style="color:var(--ink)"><svg viewBox="0 0 910 150" role="img" aria-label="Poste, pare-feu, bastion en vert, puis croix rouge entre le bastion et le Proxmox : 10.0.99.10 absent de PermitOpen, le bastion refuse."><defs><marker id="b2g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--c-vert)"/></marker><marker id="b2r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--c-rouge)"/></marker><marker id="b2w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--warn)"/></marker></defs><g><rect x="20" y="30" width="170" height="74" rx="8" style="fill:var(--surface);stroke:var(--c-bleu)" stroke-width="2"/><text x="105.0" y="62" text-anchor="middle" font-size="15" font-weight="700" style="fill:currentColor">Ton poste</text><text x="105.0" y="84" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">10.0.100.50</text></g><g><rect x="250" y="30" width="170" height="74" rx="8" style="fill:var(--surface);stroke:var(--c-jaune)" stroke-width="2"/><text x="335.0" y="62" text-anchor="middle" font-size="15" font-weight="700" style="fill:currentColor">Pare-feu</text><text x="335.0" y="84" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">pfSense / FortiGate</text></g><g><rect x="480" y="30" width="170" height="74" rx="8" style="fill:var(--surface);stroke:var(--c-violet)" stroke-width="2"/><text x="565.0" y="62" text-anchor="middle" font-size="15" font-weight="700" style="fill:currentColor">Bastion</text><text x="565.0" y="84" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">10.0.10.5</text></g><g><rect x="720" y="30" width="170" height="74" rx="8" style="fill:var(--surface);stroke:var(--c-sarcelle)" stroke-width="2"/><text x="805.0" y="62" text-anchor="middle" font-size="15" font-weight="700" style="fill:currentColor">Proxmox</text><text x="805.0" y="84" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">10.0.99.10</text></g><line x1="190" y1="67.0" x2="247" y2="67.0" style="stroke:var(--c-vert)" stroke-width="3" marker-end="url(#b2g)"/><line x1="420" y1="67.0" x2="477" y2="67.0" style="stroke:var(--c-vert)" stroke-width="3" marker-end="url(#b2g)"/><line x1="650" y1="67.0" x2="717" y2="67.0" style="stroke:var(--c-rouge)" stroke-width="3" stroke-dasharray="7 6" marker-end="url(#b2r)"/><circle cx="685.0" cy="67.0" r="14" style="fill:var(--c-rouge)"/><path d="M679.0 61.0 L691.0 73.0 M691.0 61.0 L679.0 73.0" style="stroke:var(--surface)" stroke-width="3.5"/><text x="625.0" y="134" text-anchor="middle" font-size="13" font-weight="700" style="fill:var(--c-rouge)">10.0.99.10 absent de PermitOpen → le bastion refuse</text></svg></div><figcaption><strong style="color:var(--c-rouge)">Bloqué par le bastion : le Proxmox n'est pas dans ton PermitOpen. Message : channel 0: open failed: administratively prohibited.</strong></figcaption></figure>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Cas 3</span><h2>En direct vers le Proxmox, sans le bastion</h2></div>
+    <div class="code"><button class="copy">Copier</button><pre>ssh root@10.0.99.10</pre></div>
+    <figure class="diagram"><div class="diagwrap" style="color:var(--ink)"><svg viewBox="0 0 910 210" role="img" aria-label="Le poste tente de joindre le Proxmox en direct. Croix rouge sur le pare-feu : le port 22 du VLAN 99 n&#x27;est autorisé que depuis le bastion."><defs><marker id="b3g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--c-vert)"/></marker><marker id="b3r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--c-rouge)"/></marker><marker id="b3w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--warn)"/></marker></defs><g><rect x="20" y="30" width="170" height="74" rx="8" style="fill:var(--surface);stroke:var(--c-bleu)" stroke-width="2"/><text x="105.0" y="62" text-anchor="middle" font-size="15" font-weight="700" style="fill:currentColor">Ton poste</text><text x="105.0" y="84" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">10.0.100.50</text></g><g><rect x="250" y="30" width="170" height="74" rx="8" style="fill:var(--surface);stroke:var(--c-jaune)" stroke-width="2"/><text x="335.0" y="62" text-anchor="middle" font-size="15" font-weight="700" style="fill:currentColor">Pare-feu</text><text x="335.0" y="84" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">pfSense / FortiGate</text></g><g opacity="0.35"><rect x="480" y="30" width="170" height="74" rx="8" style="fill:var(--surface);stroke:var(--c-violet)" stroke-width="2"/><text x="565.0" y="62" text-anchor="middle" font-size="15" font-weight="700" style="fill:currentColor">Bastion</text><text x="565.0" y="84" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">10.0.10.5</text></g><g><rect x="720" y="30" width="170" height="74" rx="8" style="fill:var(--surface);stroke:var(--c-sarcelle)" stroke-width="2"/><text x="805.0" y="62" text-anchor="middle" font-size="15" font-weight="700" style="fill:currentColor">Proxmox</text><text x="805.0" y="84" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">10.0.99.10</text></g><line x1="190" y1="67.0" x2="247" y2="67.0" style="stroke:var(--c-vert)" stroke-width="3" marker-end="url(#b3g)"/><path d="M420 67.0 C 540 174, 600 174, 717 75.0" fill="none" style="stroke:var(--c-rouge)" stroke-width="3" stroke-dasharray="7 6" opacity="0.6" marker-end="url(#b3r)"/><circle cx="335.0" cy="28" r="14" style="fill:var(--c-rouge)"/><path d="M329.0 22 L341.0 34 M341.0 22 L329.0 34" style="stroke:var(--surface)" stroke-width="3.5"/><text x="525.0" y="192" text-anchor="middle" font-size="13" font-weight="700" style="fill:var(--c-rouge)">Port 22 du VLAN 99 : seulement depuis 10.0.10.5 → bloqué</text></svg></div><figcaption><strong style="color:var(--c-rouge)">Bloqué par le pare-feu : le bastion n'est même pas sollicité, lui seul ne pourrait rien faire.</strong></figcaption></figure>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Cas 4</span><h2>Même tentative directe, sans la règle du pare-feu</h2></div>
+    <div class="code"><button class="copy">Copier</button><pre>ssh root@10.0.99.10</pre></div>
+    <figure class="diagram"><div class="diagwrap" style="color:var(--ink)"><svg viewBox="0 0 910 210" role="img" aria-label="Sans règle sur le pare-feu, le poste joint le Proxmox en direct en passant à côté du bastion, grisé : il est contourné."><defs><marker id="b4g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--c-vert)"/></marker><marker id="b4r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--c-rouge)"/></marker><marker id="b4w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--warn)"/></marker></defs><g><rect x="20" y="30" width="170" height="74" rx="8" style="fill:var(--surface);stroke:var(--c-bleu)" stroke-width="2"/><text x="105.0" y="62" text-anchor="middle" font-size="15" font-weight="700" style="fill:currentColor">Ton poste</text><text x="105.0" y="84" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">10.0.100.50</text></g><g><rect x="250" y="30" width="170" height="74" rx="8" style="fill:var(--surface);stroke:var(--c-jaune)" stroke-width="2"/><text x="335.0" y="62" text-anchor="middle" font-size="15" font-weight="700" style="fill:currentColor">Pare-feu</text><text x="335.0" y="84" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">pfSense / FortiGate</text></g><g opacity="0.35"><rect x="480" y="30" width="170" height="74" rx="8" style="fill:var(--surface);stroke:var(--c-violet)" stroke-width="2"/><text x="565.0" y="62" text-anchor="middle" font-size="15" font-weight="700" style="fill:currentColor">Bastion</text><text x="565.0" y="84" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">10.0.10.5</text></g><g><rect x="720" y="30" width="170" height="74" rx="8" style="fill:var(--surface);stroke:var(--c-sarcelle)" stroke-width="2"/><text x="805.0" y="62" text-anchor="middle" font-size="15" font-weight="700" style="fill:currentColor">Proxmox</text><text x="805.0" y="84" text-anchor="middle" font-size="12" style="fill:var(--muted);font-family:var(--f-mono)">10.0.99.10</text></g><line x1="190" y1="67.0" x2="247" y2="67.0" style="stroke:var(--c-vert)" stroke-width="3" marker-end="url(#b4g)"/><path d="M420 67.0 C 540 174, 600 174, 717 75.0" fill="none" style="stroke:var(--warn)" stroke-width="3" marker-end="url(#b4w)"/><text x="565.0" y="192" text-anchor="middle" font-size="13" font-weight="700" style="fill:var(--warn)">Aucune règle → le bastion est contourné</text></svg></div><figcaption><strong style="color:var(--warn)">Connecté en contournant le bastion : sa config ne sert à rien. D'où la règle du pare-feu (et AllowUsers sur la cible).</strong></figcaption></figure>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Côté poste</span><h2>Se connecter</h2></div>
+    <div class="check" style="grid-template-columns:minmax(0,1fr)">
+      <div class="field">
+        <span class="code-label">En une commande</span>
+        <div class="code"><button class="copy">Copier</button><pre>ssh -J toi@10.0.10.5 admin@10.0.90.11
+ssh -J toi@bastion1,toi@bastion2 admin@cible     <span class="cm"># plusieurs rebonds</span>
+scp -J toi@10.0.10.5 fichier.txt admin@10.0.90.11:/tmp/</pre></div>
+      </div>
+      <div class="field">
+        <span class="code-label">Raccourcis dans ~/.ssh/config</span>
+        <div class="code"><button class="copy">Copier</button><pre>Host bastion
+    HostName 10.0.10.5
+    User toi
+
+Host ad
+    HostName 10.0.90.11
+    User admin
+    ProxyJump bastion</pre></div>
+        <p class="note">Ensuite <code>ssh ad</code>, <code>scp</code>, <code>rsync</code> et <code>sftp</code> passent tout seuls par le bastion.</p>
+      </div>
+      <div class="field">
+        <span class="code-label">Ouvrir une interface web à travers le bastion</span>
+        <div class="code"><button class="copy">Copier</button><pre>ssh -N -L 8006:10.0.99.10:8006 toi@10.0.10.5
+<span class="cm"># puis https://localhost:8006 dans le navigateur (il faut 10.0.99.10:8006 dans PermitOpen)</span></pre></div>
+      </div>
+      <div class="field">
+        <span class="code-label">Diagnostic : qui refuse ?</span>
+        <div class="code"><button class="copy">Copier</button><pre>ssh -v -J toi@10.0.10.5 root@10.0.99.10 2&gt;&amp;1 | grep -Ei 'authenticated|open failed|refused|timed out'</pre></div>
+        <p class="note"><code>administratively prohibited</code> = le bastion refuse (PermitOpen). <code>Connection timed out</code> en direct = le pare-feu bloque. <code>Permission denied</code> = authentification refusée par la cible (clé, AllowUsers).</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Pour l'oral</span><h2>À retenir</h2></div>
+    <div class="steps">
+      <div class="step"><span class="n">01</span><div class="body"><span class="t"><strong>Un seul point d'entrée</strong> à durcir et à surveiller (clés uniquement, fail2ban, journaux, MFA) : surface d'attaque réduite.</span></div></div>
+      <div class="step"><span class="n">02</span><div class="body"><span class="t"><strong>Défense en profondeur :</strong> pare-feu (chemin obligatoire) + bastion (qui va où) + cible (AllowUsers). Une seule erreur ne suffit pas à tout ouvrir.</span></div></div>
+      <div class="step"><span class="n">03</span><div class="body"><span class="t"><strong>Limite :</strong> si le bastion tombe, plus d'accès. Prévoir un accès de secours (console de l'hyperviseur).</span></div></div>
+    </div>
+  </section>
+</section>
+
+</main>
+<footer>NetKit SIO · le kit réseau et système du labo · vibe codé avec Claude Code · licence MIT. Les calculs se font dans ton navigateur : aucune donnée n'est envoyée.</footer>
+
+<script src="../../assets/glossaire-data.js"></script>
+<script src="../../assets/netkit.js"></script>
+</body>
+</html>

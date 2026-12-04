@@ -1,0 +1,8 @@
+{
+  "id": "acces",
+  "label": "Accès admin",
+  "mark": "ssh",
+  "color": "bleu",
+  "desc": "Administrer les équipements à distance sans tout exposer : bastion SSH, ProxyJump, qui bloque quoi.",
+  "ordre": 65
+}
