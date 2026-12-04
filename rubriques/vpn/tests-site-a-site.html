@@ -12,7 +12,7 @@
 {
  "label": "Tester un VPN site-à-site",
  "glyph": "✓",
- "desc": "La campagne de tests d'un tunnel entre deux sites : ping, chemin, MTU, services, transfert, flux interdits, coupure et relance.",
+ "desc": "La campagne de tests d'un tunnel entre deux sites : inventaire, ping, MTU, services AD, GLPI et Nextcloud, transfert WebDAV, flux interdits, coupure et relance, bilan OK/KO.",
  "sample": "ping -D -O 172.16.150.11",
  "sub": "IPsec",
  "ordre": 30,
@@ -61,11 +61,34 @@
       <tr><td>Pare-feu du site A</td><td><code>192.168.50.254</code> · WAN <code>203.0.113.1</code></td><td>Passerelle du poste, extrémité du tunnel</td></tr>
       <tr><td>Pare-feu du site B</td><td><code>172.16.150.254</code> · WAN <code>198.51.100.1</code></td><td>Autre extrémité du tunnel</td></tr>
       <tr class="target"><td>srv-dc-01 (site B)</td><td><code>172.16.150.11</code></td><td>Contrôleur de domaine <code>exemple.local</code></td></tr>
-      <tr><td>srv-web-01 (site B)</td><td><code>172.16.150.15</code></td><td>Service web (GLPI, Nextcloud…)</td></tr>
+      <tr><td>srv-glpi-b (site B)</td><td><code>172.16.150.15</code></td><td>GLPI du site B</td></tr>
+      <tr><td>srv-cloud-b (site B)</td><td><code>172.16.150.20</code></td><td>Nextcloud du site B (<code>/nextcloud</code>)</td></tr>
+      <tr><td>srv-glpi-a, srv-cloud-a (site A)</td><td><code>192.168.60.15</code> · <code>192.168.60.20</code></td><td>GLPI et Nextcloud du site A, pour comparer local et distant</td></tr>
       <tr><td>Réseau hors tunnel</td><td><code>172.16.99.0/24</code></td><td>Cible des tests négatifs</td></tr>
     </tbody>
   </table></div>
   <p class="note">Remplace ces adresses par celles de ton plan d'adressage. Lance la campagne une fois depuis chaque site : un tunnel peut marcher dans un sens et pas dans l'autre.</p>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Étape 0</span><h2>Inventaire : qui répond, et quels services ?</h2></div>
+    <div class="check" style="grid-template-columns:minmax(0,1fr)">
+      <div class="field">
+        <span class="code-label">Balayage ping d'un réseau (sans nmap)</span>
+        <div class="code"><button class="copy">Copier</button><pre>for i in $(seq 1 254); do (ping -c1 -W1 172.16.150.$i &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo 172.16.150.$i) &amp; done; wait</pre></div>
+        <p class="note">Les 254 pings partent en parallèle : quelques secondes suffisent. Un hôte qui bloque l'ICMP (pare-feu Windows) n'apparaît pas : ce n'est pas une preuve qu'il est éteint.</p>
+      </div>
+      <div class="field">
+        <span class="code-label">Repérer les services web et leur titre</span>
+        <div class="code"><button class="copy">Copier</button><pre>for h in 172.16.150.15 172.16.150.20; do for p in 80 443; do
+  printf "%-15s %-3s : " $h $p
+  timeout 3 nc -z -w2 $h $p &amp;&amp; echo OUVERT || echo FERME/FILTRE
+done; done
+<span class="cm"># un Nextcloud installé dans /nextcloud se reconnaît à son status.php</span>
+curl -s http://172.16.150.20/nextcloud/status.php</pre></div>
+        <p class="note">Si la racine du serveur affiche « Apache2 Debian Default Page », l'application est souvent dans un sous-dossier : <code>status.php</code> répond <code>"installed":true</code> avec la version.</p>
+      </div>
+    </div>
+  </section>
 
   <section class="cfg">
     <div class="panel-head"><span class="eyebrow">Étape 1</span><h2>Connectivité</h2></div>
@@ -149,6 +172,31 @@ firefox --headless --screenshot page.png http://172.16.150.15/</pre></div>
         <p class="note"><strong>Connexion refusée</strong> (réponse immédiate) : le flux arrive jusqu'au serveur, mais rien n'écoute sur ce port. <strong>Délai dépassé</strong> : un pare-feu ou un sélecteur bloque.</p>
       </div>
       <div class="field">
+        <span class="code-label">Les pages web des deux sites d'un coup</span>
+        <div class="code"><button class="copy">Copier</button><pre>for u in http://192.168.60.15/ http://192.168.60.20/nextcloud/ http://172.16.150.15/ http://172.16.150.20/nextcloud/; do
+  printf "%-36s " $u
+  curl -sL -m8 -o /tmp/p.html -w "HTTP %{http_code} %{time_total}s  " $u
+  tr -d "\n\t" &lt; /tmp/p.html | grep -o "&lt;title&gt;[^&lt;]*" | head -1 | cut -c8- | sed "s/^ *//"
+done</pre></div>
+        <p class="note">Attendu : HTTP 200 et le titre de la page de connexion (« Authentification - GLPI », « Login – Nextcloud »). Le <code>tr</code> sert au titre de Nextcloud, écrit sur plusieurs lignes.</p>
+      </div>
+      <div class="field">
+        <span class="code-label">Se connecter à GLPI en ligne de commande</span>
+        <div class="code"><button class="copy">Copier</button><pre><span class="cm"># glpi-login.sh &lt;ip&gt; &lt;utilisateur&gt; &lt;local|ldap-1&gt; ; mot de passe lu dans ~/.netrc-test</span>
+h=$1; user=$2; src=$3
+pass=$(awk -v h="$h" '$2==h {print $6}' ~/.netrc-test)
+jar=$(mktemp); page=$(curl -s -c "$jar" -b "$jar" "http://$h/")
+tok=$(grep -o 'name="_glpi_csrf_token" value="[^"]*"' &lt;&lt;&lt;"$page" | head -1 | sed 's/.*value="//;s/"$//')
+fa=$(grep -oE 'name="fielda[0-9a-f]+"' &lt;&lt;&lt;"$page" | cut -d'"' -f2)   <span class="cm"># champ identifiant, nom aléatoire</span>
+fb=$(grep -oE 'name="fieldb[0-9a-f]+"' &lt;&lt;&lt;"$page" | cut -d'"' -f2)   <span class="cm"># champ mot de passe, nom aléatoire</span>
+code=$(curl -s -b "$jar" -c "$jar" -o /dev/null -w "%{http_code}" \
+  --data-urlencode "$fa=$user" --data-urlencode "$fb=$pass" --data-urlencode "auth=$src" \
+  --data-urlencode "_glpi_csrf_token=$tok" --data-urlencode "submit=" "http://$h/front/login.php")
+[ "$code" = 302 ] &amp;&amp; echo "$h : CONNECTE" || echo "$h : REFUSE (HTTP $code)"
+rm -f "$jar"</pre></div>
+        <p class="note">GLPI 10 change le nom des champs à chaque affichage et exige le jeton CSRF : il faut d'abord lire la page, puis envoyer le formulaire avec les mêmes cookies. La source <code>local</code> est la base interne GLPI, <code>ldap-1</code> le premier annuaire LDAP (voir la liste déroulante de la page). Un 401 alors que la page s'affiche vient du compte, pas du réseau.</p>
+      </div>
+      <div class="field">
         <span class="code-label">Depuis un poste Windows</span>
         <div class="code"><button class="copy">Copier</button><pre>Test-NetConnection 172.16.150.11 -Port 445
 Test-NetConnection 172.16.150.11 -TraceRoute
@@ -162,6 +210,52 @@ curl.exe -vk https://172.16.150.15/</pre></div>
   <section class="cfg">
     <div class="panel-head"><span class="eyebrow">Étape 4</span><h2>Transfert de fichier</h2></div>
     <div class="check" style="grid-template-columns:minmax(0,1fr)">
+      <div class="field">
+        <span class="code-label">Ranger le mot de passe hors des commandes</span>
+        <div class="code"><button class="copy">Copier</button><pre><span class="cm"># une ligne par serveur ; le mot de passe n'apparaît ni dans l'historique ni sur les captures</span>
+umask 077
+cat &gt; ~/.netrc-test &lt;&lt;'EOF'
+machine 192.168.60.20 login compte-test password MotDePasseDuCompte
+machine 172.16.150.20 login compte-test password MotDePasseDuCompte
+EOF
+<span class="cm"># le compte marche-t-il ? 207 = oui, 401 = identifiants refusés</span>
+for h in 192.168.60.20 172.16.150.20; do
+  curl -s --netrc-file ~/.netrc-test -X PROPFIND -H "Depth: 0" -o /dev/null -w "$h : HTTP %{http_code}\n" \
+    http://$h/nextcloud/remote.php/dav/files/compte-test/
+done</pre></div>
+        <p class="note">Utilise un compte de test créé pour l'occasion, et supprime le fichier <code>~/.netrc-test</code> à la fin.</p>
+      </div>
+      <div class="field">
+        <span class="code-label">Déposer puis récupérer 10 Mo sur les deux Nextcloud (WebDAV)</span>
+        <div class="code"><button class="copy">Copier</button><pre>dd if=/dev/urandom of=test-10M.bin bs=1M count=10 status=none
+sha256sum test-10M.bin
+for h in 192.168.60.20 172.16.150.20; do
+  curl -s --netrc-file ~/.netrc-test -T test-10M.bin -o /dev/null \
+    -w "ENVOI  vers $h : HTTP %{http_code}, %{size_upload} octets en %{time_total} s (%{speed_upload} o/s)\n" \
+    http://$h/nextcloud/remote.php/dav/files/compte-test/test-10M.bin
+done
+for h in 192.168.60.20 172.16.150.20; do
+  curl -s --netrc-file ~/.netrc-test -o retour-$h.bin \
+    -w "RETOUR de $h : HTTP %{http_code}, %{size_download} octets en %{time_total} s (%{speed_download} o/s)\n" \
+    http://$h/nextcloud/remote.php/dav/files/compte-test/test-10M.bin
+done
+sha256sum test-10M.bin retour-*.bin</pre></div>
+        <p class="note">Attendu : 201 à l'envoi, 200 au retour, et la même empreinte pour les trois fichiers. Le Nextcloud du site A sert de référence : l'écart de débit avec celui du site B montre le coût du tunnel.</p>
+      </div>
+      <div class="field">
+        <span class="code-label">Vérifier la présence du fichier, puis nettoyer</span>
+        <div class="code"><button class="copy">Copier</button><pre>for h in 192.168.60.20 172.16.150.20; do
+  printf "%s : " $h
+  curl -s --netrc-file ~/.netrc-test -X PROPFIND -H "Depth: 1" http://$h/nextcloud/remote.php/dav/files/compte-test/ \
+    | grep -oE "test-10M.bin&lt;/d:href&gt;|&lt;d:getcontentlength&gt;10485760" | tr '\n' ' '; echo
+done
+for h in 192.168.60.20 172.16.150.20; do
+  curl -s --netrc-file ~/.netrc-test -X DELETE -o /dev/null -w "SUPPRESSION sur $h : HTTP %{http_code}\n" \
+    http://$h/nextcloud/remote.php/dav/files/compte-test/test-10M.bin
+done
+rm -f test-10M.bin retour-*.bin ~/.netrc-test</pre></div>
+        <p class="note">204 = supprimé. Le fichier part dans la corbeille du compte : la vider dans Fichiers &gt; Fichiers supprimés.</p>
+      </div>
       <div class="field">
         <span class="code-label">Télécharger trois fois et vérifier l'intégrité</span>
         <div class="code"><button class="copy">Copier</button><pre>for i in 1 2 3; do
@@ -209,9 +303,18 @@ done</pre></div>
     <div class="panel-head"><span class="eyebrow">Étape 6</span><h2>Coupure volontaire et relance du tunnel</h2></div>
     <div class="check" style="grid-template-columns:minmax(0,1fr)">
       <div class="field">
-        <span class="code-label">1. Sur le poste : ping continu horodaté</span>
-        <div class="code"><button class="copy">Copier</button><pre><span class="cm"># -D : horodatage de chaque ligne · -O : affiche aussi les paquets sans réponse</span>
-LC_ALL=C ping -D -O 172.16.150.11 | tee coupure.txt</pre></div>
+        <span class="code-label">1. Sur le poste : boucle de ping horodatée, une ligne par seconde</span>
+        <div class="code"><button class="copy">Copier</button><pre>while :; do
+  t=$(date +%T)
+  r=$(LC_ALL=C ping -c1 -W1 172.16.150.11 2&gt;&amp;1)
+  case "$r" in
+    *"bytes from"*)  echo "$t OK   $(grep -o 'time=[0-9.]* ms' &lt;&lt;&lt;"$r")" ;;
+    *Unreachable*)   echo "$t ECHEC Destination Net Unreachable" ;;
+    *)               echo "$t ECHEC pas de réponse" ;;
+  esac | tee -a coupure.log
+  sleep 1
+done</pre></div>
+        <p class="note"><strong>Piège :</strong> un simple <code>ping -D -O</code> s'arrête dès le premier « Destination Net Unreachable ». C'est justement ce que renvoie un FortiGate avec une route <em>blackhole</em> quand le tunnel tombe. La boucle, elle, continue jusqu'à <kbd>Ctrl</kbd>+<kbd>C</kbd>. Et ce message est une bonne nouvelle : sans tunnel, le trafic interne est rejeté au lieu de partir en clair vers Internet.</p>
       </div>
       <div class="field">
         <span class="code-label">2. Couper le tunnel (FortiGate, CLI)</span>
@@ -235,11 +338,49 @@ swanctl --list-sas</pre></div>
       </div>
       <div class="field">
         <span class="code-label">3. Mesurer le temps de coupure</span>
-        <div class="code"><button class="copy">Copier</button><pre><span class="cm"># nombre de pings perdus pendant la coupure</span>
-grep -c "no answer" coupure.txt
-<span class="cm"># heure du premier et du dernier ping perdu : l'écart est le temps de coupure</span>
-grep "no answer" coupure.txt | sed -n '1p;$p' | cut -d']' -f1 | tr -d '[' | xargs -I{} date -d @{} '+%H:%M:%S'</pre></div>
+        <div class="code"><button class="copy">Copier</button><pre><span class="cm"># nombre de secondes en échec, puis premier et dernier échec : l'écart est la durée de coupure</span>
+grep -c ECHEC coupure.log
+grep ECHEC coupure.log | sed -n '1p;$p'
+<span class="cm"># premier ping revenu après la coupure</span>
+awk '/ECHEC/{k=1} k &amp;&amp; /OK/{print; exit}' coupure.log</pre></div>
         <p class="note">Pour le rapport : faire une capture du ping pendant la coupure, de <code>tunnel summary</code> à 0 puis revenu au nombre total de sélecteurs, et donner le temps de reprise en secondes.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Étape 7</span><h2>Bilan OK/KO en un seul script</h2></div>
+    <div class="check" style="grid-template-columns:minmax(0,1fr)">
+      <div class="field">
+        <span class="code-label">bilan.sh : à relancer après chaque changement (coupure, règle, redémarrage)</span>
+        <div class="code"><button class="copy">Copier</button><pre>#!/bin/bash
+ok=0; ko=0
+res(){ if [ "$1" = "$2" ]; then echo "  OK   $3"; ok=$((ok+1)); else echo "  KO   $3 (obtenu : $1, attendu : $2)"; ko=$((ko+1)); fi; }
+p(){ ping -c2 -W1 -q "$1" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo joint || echo injoignable; }
+t(){ timeout 4 nc -z -w3 "$1" "$2" 2&gt;/dev/null &amp;&amp; echo ouvert || echo bloque; }
+w(){ curl -s -o /dev/null -m8 -w "%{http_code}" "$1"; }
+d(){ [ -n "$(dig @"$1" "$2" "${3:-A}" +short +time=2 +tries=1 | head -1)" ] &amp;&amp; echo resolu || echo echec; }
+
+echo "== Ping"
+for h in 192.168.50.254 172.16.150.254 172.16.150.11 172.16.150.15 172.16.150.20; do res "$(p $h)" joint "ping $h"; done
+echo "== Active Directory"
+for port in 53 88 135 389 445 464 3268; do res "$(t 172.16.150.11 $port)" ouvert "172.16.150.11 tcp/$port"; done
+res "$(d 172.16.150.11 exemple.local)" resolu "DNS exemple.local"
+res "$(d 172.16.150.11 _ldap._tcp.dc._msdcs.exemple.local SRV)" resolu "DNS SRV _ldap"
+echo "== Web"
+res "$(w http://172.16.150.15/)" 200 "GLPI site B"
+res "$(w http://172.16.150.20/nextcloud/status.php)" 200 "Nextcloud site B"
+echo "== MTU"
+ping -M do -c1 -W1 -s 1410 172.16.150.11 &gt;/dev/null 2&gt;&amp;1 &amp;&amp; r=passe || r=bloque; res $r passe "1438 octets avec DF"
+echo "== Internet"
+res "$(w https://www.debian.org/)" 200 "HTTPS vers Internet"
+echo "== Flux interdits"
+res "$(p 172.16.99.10)" injoignable "réseau hors tunnel"
+for x in "172.16.150.11 3389" "172.16.150.11 22" "172.16.150.254 443" "192.168.50.254 443"; do
+  set -- $x; res "$(t $1 $2)" bloque "$1 tcp/$2"
+done
+echo "== Bilan : $ok OK, $ko KO"</pre></div>
+        <p class="note">Les tests négatifs comptent comme OK quand le flux est <strong>bloqué</strong>. Un seul KO suffit pour savoir quoi regarder : la ligne donne la valeur obtenue et la valeur attendue.</p>
       </div>
     </div>
   </section>
