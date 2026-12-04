@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tester un VPN site-à-site · NetKit SIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../assets/netkit.css">
+<script type="application/json" id="netkit-meta">
+{
+ "label": "Tester un VPN site-à-site",
+ "glyph": "✓",
+ "desc": "La campagne de tests d'un tunnel entre deux sites : ping, chemin, MTU, services, transfert, flux interdits, coupure et relance.",
+ "sample": "ping -D -O 172.16.150.11",
+ "sub": "IPsec",
+ "ordre": 30,
+ "see": [
+  [
+   "vpn/ipsec-pfsense",
+   "Monter le tunnel côté pfSense."
+  ],
+  [
+   "vpn/ipsec-fortigate",
+   "Monter le tunnel côté FortiGate."
+  ],
+  [
+   "filtrage/commandes",
+   "Tester un pare-feu depuis une autre machine."
+  ]
+ ]
+}
+</script>
+</head>
+<body data-root="../../" data-page="vpn/tests-site-a-site">
+<div class="appbar"><div class="appbar-in">
+  <a class="back" id="backBtn" href="#accueil" hidden>← Retour</a>
+  <a class="brand" href="../../index.html" aria-label="NetKit SIO, accueil"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:var(--accent)"/><path d="M9.5 22.5V9.5L22.5 22.5V9.5" fill="none" style="stroke:var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><g style="fill:var(--accent-ink)"><circle cx="9.5" cy="22.5" r="3.1"/><circle cx="9.5" cy="9.5" r="3.1"/><circle cx="22.5" cy="22.5" r="3.1"/><circle cx="22.5" cy="9.5" r="3.1"/></g><g style="fill:var(--accent)"><circle cx="9.5" cy="22.5" r="1.2"/><circle cx="9.5" cy="9.5" r="1.2"/><circle cx="22.5" cy="22.5" r="1.2"/><circle cx="22.5" cy="9.5" r="1.2"/></g></svg><span>NetKit <b>SIO</b></span></a>
+  <nav class="crumbs" id="crumbs" aria-label="Fil d'Ariane"></nav>
+  <div class="gsearch" role="search">
+    <span class="ic" aria-hidden="true">⌕</span>
+    <input type="search" id="gsearch" placeholder="Rechercher…  ( / )" aria-label="Rechercher dans NetKit SIO" autocomplete="off" spellcheck="false">
+    <div class="gres" id="gres" hidden></div>
+  </div>
+</div></div>
+
+<main class="wrap">
+
+<section class="view" data-view="vpn/tests-site-a-site">
+  <header>
+    <span class="eyebrow">VPN · IPsec · Tests</span>
+    <h1>Tester un VPN site-à-site</h1>
+    <p class="lede">Les commandes d'une campagne de tests complète, lancées depuis un poste Linux d'un site vers l'autre site, avec ce qu'il faut lire dans la réponse. Chaque commande commence par un horodatage : fais une capture de chaque sortie pour le rapport.</p>
+  </header>
+
+  <div class="tablewrap"><table class="modes plain">
+    <thead><tr><th>Élément (exemple)</th><th>Adresse</th><th>Rôle</th></tr></thead>
+    <tbody>
+      <tr><td>Poste de test, site A</td><td><code>192.168.50.10/24</code></td><td>Lance tous les tests</td></tr>
+      <tr><td>Pare-feu du site A</td><td><code>192.168.50.254</code> · WAN <code>203.0.113.1</code></td><td>Passerelle du poste, extrémité du tunnel</td></tr>
+      <tr><td>Pare-feu du site B</td><td><code>172.16.150.254</code> · WAN <code>198.51.100.1</code></td><td>Autre extrémité du tunnel</td></tr>
+      <tr class="target"><td>srv-dc-01 (site B)</td><td><code>172.16.150.11</code></td><td>Contrôleur de domaine <code>exemple.local</code></td></tr>
+      <tr><td>srv-web-01 (site B)</td><td><code>172.16.150.15</code></td><td>Service web (GLPI, Nextcloud…)</td></tr>
+      <tr><td>Réseau hors tunnel</td><td><code>172.16.99.0/24</code></td><td>Cible des tests négatifs</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Remplace ces adresses par celles de ton plan d'adressage. Lance la campagne une fois depuis chaque site : un tunnel peut marcher dans un sens et pas dans l'autre.</p>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Étape 1</span><h2>Connectivité</h2></div>
+    <div class="check" style="grid-template-columns:minmax(0,1fr)">
+      <div class="field">
+        <span class="code-label">Situer le poste de test</span>
+        <div class="code"><button class="copy">Copier</button><pre>date '+%d/%m/%Y %H:%M:%S'
+ip -4 -br addr
+ip route</pre></div>
+        <p class="note">Le poste doit être dans un réseau couvert par un sélecteur de Phase 2, avec le pare-feu de son site comme passerelle par défaut.</p>
+      </div>
+      <div class="field">
+        <span class="code-label">Ping des passerelles puis des serveurs d'en face</span>
+        <div class="code"><button class="copy">Copier</button><pre>ping -c4 192.168.50.254
+ping -c4 172.16.150.254
+ping -c10 172.16.150.11</pre></div>
+        <p class="note"><strong>Lire le TTL :</strong> 63 = un Linux à 1 routeur, 126 = un Windows (TTL de départ 128) à 2 routeurs. Il confirme le nombre de pare-feux traversés.</p>
+      </div>
+      <div class="field">
+        <span class="code-label">Chemin suivi</span>
+        <div class="code"><button class="copy">Copier</button><pre><span class="cm"># -I = traceroute en ICMP : le mode UDP par défaut est souvent bloqué par les règles du tunnel</span>
+traceroute -I -n -q1 -w1 -m6 172.16.150.11</pre></div>
+        <p class="note">Attendu : le pare-feu du site A, puis directement le site B, sans aucun routeur Internet : le tunnel est vu comme un seul lien. Un saut en <code>*</code> est souvent un pare-feu qui ne répond pas, ce n'est pas une panne.</p>
+      </div>
+      <div class="field">
+        <span class="code-label">Stabilité : 100 pings rapprochés</span>
+        <div class="code"><button class="copy">Copier</button><pre>ping -c100 -i0.2 -q 172.16.150.11</pre></div>
+        <p class="note">Attendu : 0 % de perte. Noter le min, la moyenne et le max (ligne <code>rtt</code>).</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Étape 2</span><h2>MTU du tunnel</h2></div>
+    <div class="check" style="grid-template-columns:minmax(0,1fr)">
+      <div class="field">
+        <span class="code-label">Ping avec DF (ne pas fragmenter)</span>
+        <div class="code"><button class="copy">Copier</button><pre><span class="cm"># taille IP totale = -s + 28 octets (en-têtes IP et ICMP)</span>
+ping -M do -c2 -s 1372 172.16.150.11   <span class="cm"># 1400 octets</span>
+ping -M do -c2 -s 1410 172.16.150.11   <span class="cm"># 1438 octets</span>
+ping -M do -c1 -s 1472 172.16.150.11   <span class="cm"># 1500 octets : doit être refusé</span>
+<span class="cm"># Windows : ping 172.16.150.11 -f -l 1410</span></pre></div>
+        <p class="note">L'en-tête IPsec réduit la MTU (souvent autour de 1400 à 1440). Un refus avec <code>Fragmentation nécessaire (mtu = …)</code> envoyé par le pare-feu prouve que la découverte de MTU marche. Ensuite le poste retient la valeur et répond <code>Message trop long</code> : c'est normal. Le MSS réglé sur le pare-feu doit rester sous cette MTU moins 40.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Étape 3</span><h2>Accès aux services distants</h2></div>
+    <div class="check" style="grid-template-columns:minmax(0,1fr)">
+      <div class="field">
+        <span class="code-label">Ports Active Directory du contrôleur de domaine</span>
+        <div class="code"><button class="copy">Copier</button><pre>for p in 53 88 135 389 445 464 3268; do
+  printf "TCP %-5s : " $p
+  timeout 3 nc -z -w2 172.16.150.11 $p &amp;&amp; echo OUVERT || echo FERME/FILTRE
+done</pre></div>
+        <p class="note">DNS 53, Kerberos 88, RPC 135, LDAP 389, SMB 445, changement de mot de passe 464, catalogue global 3268.</p>
+      </div>
+      <div class="field">
+        <span class="code-label">DNS du domaine distant (UDP puis TCP)</span>
+        <div class="code"><button class="copy">Copier</button><pre>dig @172.16.150.11 exemple.local A +noall +answer +stats
+dig @172.16.150.11 _ldap._tcp.dc._msdcs.exemple.local SRV +noall +answer
+dig @172.16.150.11 _kerberos._udp.exemple.local SRV +noall +answer
+dig @172.16.150.11 exemple.local A +tcp +short
+dig @172.16.150.11 -x 172.16.150.11 +short   <span class="cm"># résolution inverse</span></pre></div>
+        <p class="note">Les enregistrements SRV sont ceux qu'un poste utilise pour trouver le contrôleur de domaine : s'ils répondent, une jonction au domaine à travers le tunnel est possible.</p>
+      </div>
+      <div class="field">
+        <span class="code-label">Partage de fichiers SMB</span>
+        <div class="code"><button class="copy">Copier</button><pre>smbclient -L //172.16.150.11 -N -m SMB3                   <span class="cm"># négociation, sans compte</span>
+smbclient //172.16.150.11/Partage -U 'EXEMPLE\utilisateur'  <span class="cm"># avec un compte du domaine</span></pre></div>
+        <p class="note">Si la session anonyme est acceptée (<code>Anonymous login successful</code>), le signaler : c'est à restreindre par GPO.</p>
+      </div>
+      <div class="field">
+        <span class="code-label">Service web</span>
+        <div class="code"><button class="copy">Copier</button><pre>curl -s -o /dev/null -w 'HTTP %{http_code} en %{time_total}s, %{size_download} octets\n' http://172.16.150.15/
+curl -s http://172.16.150.15/ | grep -io '&lt;title&gt;.*&lt;/title&gt;'
+curl -sv -m5 https://172.16.150.15/ 2&gt;&amp;1 | grep -E 'connect|Failed'
+<span class="cm"># capture de la page sans ouvrir de fenêtre</span>
+firefox --headless --screenshot page.png http://172.16.150.15/</pre></div>
+        <p class="note"><strong>Connexion refusée</strong> (réponse immédiate) : le flux arrive jusqu'au serveur, mais rien n'écoute sur ce port. <strong>Délai dépassé</strong> : un pare-feu ou un sélecteur bloque.</p>
+      </div>
+      <div class="field">
+        <span class="code-label">Depuis un poste Windows</span>
+        <div class="code"><button class="copy">Copier</button><pre>Test-NetConnection 172.16.150.11 -Port 445
+Test-NetConnection 172.16.150.11 -TraceRoute
+Resolve-DnsName _ldap._tcp.dc._msdcs.exemple.local -Type SRV -Server 172.16.150.11
+nltest /dsgetdc:exemple.local /force
+curl.exe -vk https://172.16.150.15/</pre></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Étape 4</span><h2>Transfert de fichier</h2></div>
+    <div class="check" style="grid-template-columns:minmax(0,1fr)">
+      <div class="field">
+        <span class="code-label">Télécharger trois fois et vérifier l'intégrité</span>
+        <div class="code"><button class="copy">Copier</button><pre>for i in 1 2 3; do
+  curl -s -o fichier.bin -w "essai $i : %{size_download} octets en %{time_total} s (%{speed_download} o/s)\n" \
+    http://172.16.150.15/chemin/vers/fichier
+  sha256sum fichier.bin
+done</pre></div>
+        <p class="note">La même empreinte SHA-256 aux trois essais prouve que le fichier n'est pas altéré dans le tunnel. Pour un vrai dépôt de document : copie par <code>smbclient</code> (commande <code>put</code>) ou dépôt sur un Nextcloud, dans les deux sens.</p>
+      </div>
+      <div class="field">
+        <span class="code-label">Fabriquer un fichier de test et l'envoyer par SMB</span>
+        <div class="code"><button class="copy">Copier</button><pre>dd if=/dev/urandom of=test-10M.bin bs=1M count=10
+sha256sum test-10M.bin
+smbclient //172.16.150.11/Partage -U 'EXEMPLE\utilisateur' -c 'put test-10M.bin; get test-10M.bin retour.bin'
+sha256sum retour.bin</pre></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Étape 5</span><h2>Flux interdits (tests négatifs)</h2></div>
+    <div class="check" style="grid-template-columns:minmax(0,1fr)">
+      <div class="field">
+        <span class="code-label">Réseaux hors tunnel et ports non autorisés</span>
+        <div class="code"><button class="copy">Copier</button><pre>ping -c2 -W1 -q 172.16.99.10                 <span class="cm"># réseau sans sélecteur : 100 % de perte attendue</span>
+for t in "172.16.150.11 22" "172.16.150.11 3389" "172.16.150.11 5985" "172.16.150.254 443"; do
+  set -- $t
+  printf "TCP %s:%-5s : " $1 $2
+  timeout 4 nc -z -w3 $1 $2 &amp;&amp; echo OUVERT || echo BLOQUE
+done</pre></div>
+        <p class="note">Un test réussi ici, c'est un <code>BLOQUE</code> : la mission demande d'interdire les flux non nécessaires.</p>
+      </div>
+      <div class="field">
+        <span class="code-label">Interfaces d'administration non exposées aux postes</span>
+        <div class="code"><button class="copy">Copier</button><pre>for t in "192.168.50.254 22" "192.168.50.254 443" "203.0.113.1 443" "198.51.100.1 443"; do
+  set -- $t
+  printf "TCP %-15s %-4s : " $1 $2
+  timeout 4 nc -z -w3 $1 $2 &amp;&amp; echo OUVERT || echo BLOQUE
+done</pre></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Étape 6</span><h2>Coupure volontaire et relance du tunnel</h2></div>
+    <div class="check" style="grid-template-columns:minmax(0,1fr)">
+      <div class="field">
+        <span class="code-label">1. Sur le poste : ping continu horodaté</span>
+        <div class="code"><button class="copy">Copier</button><pre><span class="cm"># -D : horodatage de chaque ligne · -O : affiche aussi les paquets sans réponse</span>
+LC_ALL=C ping -D -O 172.16.150.11 | tee coupure.txt</pre></div>
+      </div>
+      <div class="field">
+        <span class="code-label">2. Couper le tunnel (FortiGate, CLI)</span>
+        <div class="code"><button class="copy">Copier</button><pre>get vpn ipsec tunnel summary
+diagnose vpn ike gateway clear name "tunnel-vers-B"
+get vpn ipsec tunnel summary
+<span class="cm"># détail par sélecteur : compteurs enc/dec</span>
+diagnose vpn tunnel list name "tunnel-vers-B"
+<span class="cm"># forcer la remontée d'une Phase 2 : nom de la Phase 2, puis de la Phase 1</span>
+diagnose vpn tunnel up "phase2-lan" "tunnel-vers-B"</pre></div>
+        <p class="note">Avec <code>set auto-negotiate enable</code> sur les Phases 2, le tunnel remonte seul. Sinon il remonte au premier paquet à envoyer : le ping continu suffit.</p>
+      </div>
+      <div class="field">
+        <span class="code-label">2 bis. Ou côté pfSense</span>
+        <div class="code"><button class="copy">Copier</button><pre><span class="cm"># Interface web : Status &gt; IPsec &gt; Disconnect, puis Connect</span>
+swanctl --list-sas
+<span class="cm"># les noms con1 (IKE) et du child sont ceux affichés par --list-sas</span>
+swanctl --terminate --ike con1
+swanctl --initiate --child &lt;nom-du-child&gt;
+swanctl --list-sas</pre></div>
+      </div>
+      <div class="field">
+        <span class="code-label">3. Mesurer le temps de coupure</span>
+        <div class="code"><button class="copy">Copier</button><pre><span class="cm"># nombre de pings perdus pendant la coupure</span>
+grep -c "no answer" coupure.txt
+<span class="cm"># heure du premier et du dernier ping perdu : l'écart est le temps de coupure</span>
+grep "no answer" coupure.txt | sed -n '1p;$p' | cut -d']' -f1 | tr -d '[' | xargs -I{} date -d @{} '+%H:%M:%S'</pre></div>
+        <p class="note">Pour le rapport : faire une capture du ping pendant la coupure, de <code>tunnel summary</code> à 0 puis revenu au nombre total de sélecteurs, et donner le temps de reprise en secondes.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Si un test échoue</span><h2>Diagnostic sur les pare-feux</h2></div>
+    <div class="check" style="grid-template-columns:minmax(0,1fr)">
+      <div class="field">
+        <span class="code-label">pfSense (Diagnostics &gt; Command Prompt ou SSH)</span>
+        <div class="code"><button class="copy">Copier</button><pre>swanctl --list-sas                   <span class="cm"># tunnel ESTABLISHED, child SA installées, compteurs</span>
+pfctl -sr | grep enc0                <span class="cm"># règles de l'onglet IPsec réellement chargées</span>
+tcpdump -ni enc0 host 192.168.50.10  <span class="cm"># trafic déchiffré qui sort du tunnel</span>
+tcpdump -ni pflog0 host 192.168.50.10  <span class="cm"># paquets bloqués par le pare-feu</span></pre></div>
+      </div>
+      <div class="field">
+        <span class="code-label">FortiGate</span>
+        <div class="code"><button class="copy">Copier</button><pre>diagnose sniffer packet any 'host 172.16.150.11' 4 10
+execute ping-options source 192.168.50.254
+execute ping 172.16.150.11</pre></div>
+        <p class="note">Un ping lancé du pare-feu lui-même part de son adresse WAN, qui n'est dans aucun sélecteur : choisir comme source l'adresse de son interface LAN.</p>
+      </div>
+      <div class="field">
+        <span class="code-label">Serveur Linux qui ne répond qu'à son propre site</span>
+        <div class="code"><button class="copy">Copier</button><pre>ip -4 a                    <span class="cm"># le préfixe doit être /24, pas /8</span>
+ip route get 192.168.50.10  <span class="cm"># la réponse doit passer par la passerelle</span></pre></div>
+        <p class="note">Une adresse sans préfixe dans <code>/etc/network/interfaces</code> peut être prise en /8 : le serveur croit alors que l'autre site est sur son lien local et ne passe pas par la passerelle.</p>
+      </div>
+    </div>
+  </section>
+</section>
+
+</main>
+<footer>NetKit SIO · le kit réseau et système du labo · vibe codé avec Claude Code · licence MIT. Les calculs se font dans ton navigateur : aucune donnée n'est envoyée.</footer>
+
+<script src="../../assets/glossaire-data.js"></script>
+<script src="../../assets/netkit.js"></script>
+</body>
+</html>
