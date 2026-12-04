@@ -12,13 +12,14 @@
 {
  "label": "Bastion SSH et ProxyJump",
  "glyph": "-J",
- "desc": "Rebondir par un bastion avec ssh -J, limiter qui va où (PermitOpen) et empêcher de contourner le bastion (pare-feu, AllowUsers). Schéma des 4 cas.",
+ "desc": "Rebondir par un bastion avec ssh -J, limiter qui va où (PermitOpen) et empêcher de contourner le bastion (pare-feu, AllowUsers), pièges du shell et des groupes, droits par groupes AD avec SSSD. Schéma des 4 cas.",
  "sample": "ssh -J admin@10.0.10.5 root@10.0.99.10",
  "sub": "SSH",
  "ordre": 10,
  "see": [
   ["filtrage/commandes", "Tester un pare-feu depuis une autre machine."],
   ["vpn/tests-site-a-site", "Vérifier qu'un flux interdit est bien bloqué."],
+  ["services/nextcloud-ldap", "Un autre service branché sur l'annuaire AD."],
   ["filtrage/generateur", "Écrire la règle nftables qui n'autorise le SSH que depuis le bastion."]
  ]
 }
@@ -114,6 +115,107 @@ sudo sshd -T -C user=toi,host=x,addr=10.0.100.50 | grep -Ei 'permitopen|tcpforwa
       </div>
     </div>
   </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Piège n° 1</span><h2>Un shell sur le bastion contourne PermitOpen</h2></div>
+    <p><code>PermitOpen</code> ne filtre que les <strong>rebonds</strong> (le relais fait par <code>ssh -J</code> ou <code>-L</code>). Si le compte peut ouvrir un shell sur le bastion, il se connecte <strong>depuis</strong> le bastion :</p>
+    <div class="code"><button class="copy">Copier</button><pre>ssh toi@10.0.10.5            <span class="cm"># shell sur le bastion…</span>
+toi@bastion:~$ ssh root@10.0.99.10   <span class="cm"># …puis connexion lancée par le bastion lui-même</span></pre></div>
+    <dl class="kv">
+      <div><dt>PermitOpen</dt><dd>ne voit rien<span class="sub">Ce n'est pas un relais : c'est un programme <code>ssh</code> lancé sur le bastion.</span></dd></div>
+      <div><dt>Pare-feu</dt><dd>laisse passer<span class="sub">La connexion vient de l'IP du bastion, justement autorisée.</span></dd></div>
+      <div><dt>Parade</dt><dd>PermitTTY no + ForceCommand /bin/false<span class="sub">Sans shell ni commande, le compte ne peut que rebondir vers ce que liste <code>PermitOpen</code>. <code>ssh -J</code> marche toujours : il n'a pas besoin de shell.</span></dd></div>
+    </dl>
+    <div class="code"><button class="copy">Copier</button><pre><span class="cm"># Vérification : doit être refusé (pas de shell)</span>
+ssh toi@10.0.10.5
+<span class="cm"># Attendu : PTY allocation request failed, puis la connexion se ferme</span></pre></div>
+    <p class="note">Les admins du bastion lui-même gardent un shell : mets-les dans un groupe à part (<code>Match Group</code> différent), sans <code>ForceCommand</code>, et limite ce groupe à 2 ou 3 personnes.</p>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Piège n° 2</span><h2>Plusieurs groupes : la première valeur gagne</h2></div>
+    <div class="code"><button class="copy">Copier</button><pre>Match Group admins-ad
+    PermitOpen 10.0.90.11:22 10.0.90.12:22
+Match Group admins-proxmox
+    PermitOpen 10.0.99.10:22 10.0.99.10:8006</pre></div>
+    <p class="note">Pour chaque paramètre, <code>sshd</code> garde la <strong>première</strong> valeur rencontrée. Un compte membre des deux groupes n'a que le <code>PermitOpen</code> du premier bloc : les listes ne se cumulent pas. Solution : un groupe dédié pour ce cas (<code>admins-ad-proxmox</code>) placé <strong>en premier</strong>, avec la liste complète. Les autres lignes (<code>AllowTcpForwarding</code>, <code>PermitTTY</code>…) se répètent dans chaque bloc. Contrôle : <code>sshd -T -C user=…</code> affiche la valeur réellement retenue.</p>
+  </section>
+
+  <section class="cfg">
+    <div class="panel-head"><span class="eyebrow">Avec l'Active Directory</span><h2>Utilisateurs et groupes AD sur le bastion</h2></div>
+    <p>Le bastion (Debian) rejoint le domaine avec <strong>SSSD</strong>. Les comptes AD se connectent avec leur mot de passe AD, et les <strong>groupes AD</strong> servent directement dans <code>sshd_config</code> : on donne ou retire un droit en ajoutant ou retirant quelqu'un d'un groupe dans l'AD, sans toucher au bastion.</p>
+    <div class="tablewrap"><table class="modes plain">
+      <thead><tr><th>Groupe AD (exemple)</th><th>Droit sur le bastion</th></tr></thead>
+      <tbody>
+        <tr><td><code>GG-Bastion-Admin</code></td><td>Shell sur le bastion (administration du bastion)</td></tr>
+        <tr><td><code>GG-Bastion-AD</code></td><td>Rebond vers les contrôleurs de domaine</td></tr>
+        <tr><td><code>GG-Bastion-Proxmox</code></td><td>Rebond vers le Proxmox (SSH et interface web)</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Des noms <strong>sans espace</strong> : un groupe « Admins Proxmox » s'écrirait <code>"admins proxmox"</code> dans sshd, source d'erreurs.</p>
+    <div class="check" style="grid-template-columns:minmax(0,1fr)">
+      <div class="field">
+        <span class="code-label">1. Prérequis : DNS et heure</span>
+        <div class="code"><button class="copy">Copier</button><pre>cat /etc/resolv.conf               <span class="cm"># nameserver = IP du contrôleur de domaine</span>
+host -t SRV _ldap._tcp.exemple.local
+timedatectl                        <span class="cm"># Kerberos refuse un écart de plus de 5 minutes</span></pre></div>
+      </div>
+      <div class="field">
+        <span class="code-label">2. Joindre le domaine</span>
+        <div class="code"><button class="copy">Copier</button><pre>sudo apt install realmd sssd sssd-tools libnss-sss libpam-sss adcli samba-common-bin oddjob oddjob-mkhomedir packagekit
+sudo realm discover exemple.local
+sudo realm join -U Administrateur exemple.local
+sudo pam-auth-update --enable mkhomedir      <span class="cm"># crée /home/utilisateur à la 1re connexion</span></pre></div>
+      </div>
+      <div class="field">
+        <span class="code-label">3. /etc/sssd/sssd.conf (section [domain/exemple.local])</span>
+        <div class="code"><button class="copy">Copier</button><pre>use_fully_qualified_names = False   <span class="cm"># "toi" au lieu de "toi@exemple.local"</span>
+fallback_homedir = /home/%u
+access_provider = simple
+simple_allow_groups = gg-bastion-admin, gg-bastion-ad, gg-bastion-proxmox</pre></div>
+        <div class="code"><button class="copy">Copier</button><pre>sudo systemctl restart sssd
+sudo sss_cache -E                  <span class="cm"># vide le cache après un changement de groupe dans l'AD</span></pre></div>
+        <p class="note"><code>simple_allow_groups</code> est un premier filtre côté PAM : seuls ces groupes peuvent se connecter au bastion. Même effet avec <code>sudo realm permit -g gg-bastion-ad</code>. SSSD renvoie les noms AD en <strong>minuscules</strong> : écris-les en minuscules partout sur le bastion.</p>
+      </div>
+      <div class="field">
+        <span class="code-label">4. Vérifier que le bastion voit les comptes et les groupes</span>
+        <div class="code"><button class="copy">Copier</button><pre>id toi                             <span class="cm"># doit lister gg-bastion-ad</span>
+getent group gg-bastion-proxmox    <span class="cm"># membres du groupe</span></pre></div>
+        <p class="note">Si <code>id</code> ne trouve pas le compte : DNS, heure, ou <code>sssd</code> arrêté (<code>journalctl -u sssd</code>). Un ajout de groupe dans l'AD peut mettre quelques minutes à apparaître (cache) : <code>sss_cache -E</code>.</p>
+      </div>
+      <div class="field">
+        <span class="code-label">5. /etc/ssh/sshd_config : les groupes AD</span>
+        <div class="code"><button class="copy">Copier</button><pre>UsePAM yes                          <span class="cm"># PAM passe par SSSD (déjà le défaut sur Debian)</span>
+PasswordAuthentication yes          <span class="cm"># mot de passe AD ; ou clés dans ~/.ssh/authorized_keys</span>
+AllowGroups gg-bastion-admin gg-bastion-ad gg-bastion-proxmox
+<span class="cm"># garde aussi un compte local de secours si l'AD ne répond plus :</span>
+<span class="cm"># AllowGroups ... secours-local</span>
+
+<span class="cm"># --- blocs Match, À LA FIN du fichier ---</span>
+Match Group gg-bastion-admin       <span class="cm"># en PREMIER : fixe toutes les valeurs</span>
+    PermitTTY yes
+    ForceCommand none
+    AllowTcpForwarding yes
+    PermitOpen any
+
+Match Group gg-bastion-ad
+    AllowTcpForwarding yes
+    PermitOpen 10.0.90.11:22 10.0.90.12:22
+    PermitTTY no
+    ForceCommand /bin/false
+
+Match Group gg-bastion-proxmox
+    AllowTcpForwarding yes
+    PermitOpen 10.0.99.10:22 10.0.99.10:8006
+    PermitTTY no
+    ForceCommand /bin/false</pre></div>
+        <div class="code"><button class="copy">Copier</button><pre>sudo sshd -t &amp;&amp; sudo systemctl reload ssh
+sudo sshd -T -C user=toi,host=x,addr=10.0.100.50 | grep -Ei 'permitopen|permittty|forcecommand'</pre></div>
+        <p class="note"><code>sshd -T -C user=toi</code> résout les groupes AD du compte via SSSD : si le <code>permitopen</code> affiché est <code>any</code>, le compte n'est dans aucun bloc <code>Match</code> (nom de groupe mal écrit, majuscules, cache). Le bloc admin est en premier et fixe <strong>toutes</strong> les valeurs : sinon, un admin aussi membre de <code>gg-bastion-ad</code> hériterait du <code>ForceCommand /bin/false</code> du bloc suivant (piège n° 2). Retirer quelqu'un du groupe dans l'AD lui retire l'accès dès que le cache SSSD expire.</p>
+      </div>
+    </div>
+  </section>
+
 
   <section class="cfg">
     <div class="panel-head"><span class="eyebrow">Cas 1</span><h2>Par le bastion, vers l'AD</h2></div>
