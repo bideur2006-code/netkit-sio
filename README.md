@@ -14,6 +14,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-1f5fbf?style=flat-square"></a>
   <img alt="HTML, CSS et JavaScript sans dépendance" src="https://img.shields.io/badge/HTML%20%C2%B7%20CSS%20%C2%B7%20JS-sans%20d%C3%A9pendance-25803f?style=flat-square">
+  <img alt="Node.js 18 ou plus" src="https://img.shields.io/badge/Node.js-18%2B-25803f?style=flat-square">
   <img alt="28 outils" src="https://img.shields.io/badge/outils-28-6a3fc7?style=flat-square">
   <img alt="Vibe codé avec Claude Code" src="https://img.shields.io/badge/vibe%20cod%C3%A9%20avec-Claude%20Code-b8357f?style=flat-square">
   <img alt="BTS SIO" src="https://img.shields.io/badge/BTS-SIO-a07800?style=flat-square">
@@ -67,7 +68,7 @@ Les notions qui se comprennent mieux en image ont leur schéma, lisible en thèm
 
 ## Comment ça marche
 
-Pas de framework, pas de compilation, pas de script à lancer. L'accueil **découvre tout seul** les rubriques en lisant les dossiers que le serveur web liste :
+Pas de framework, pas de compilation, aucune dépendance. `serveur.js` (Node.js seul) sert les fichiers et liste les dossiers ; l'accueil **découvre tout seul** les rubriques en lisant ces listes :
 
 ```mermaid
 flowchart LR
@@ -77,10 +78,12 @@ flowchart LR
     C -->|"page.html + netkit-meta"| E["une tuile d'outil<br>+ entrées de recherche"]
 ```
 
-Résultat : on ajoute une page, on fait `git pull` sur le serveur, elle apparaît. Dans le menu comme dans la recherche.
+Résultat : on ajoute une page, on fait `git pull` sur le serveur, elle apparaît. Dans le menu comme dans la recherche, sans redémarrer.
 
 ```
 netkit-sio/
+├── serveur.js                 serveur Node.js (npm start), sans dépendance
+├── package.json
 ├── index.html                 accueil, écrans de rubrique, recherche
 ├── assets/
 │   ├── netkit.css             charte graphique
@@ -95,9 +98,52 @@ netkit-sio/
 ```
 
 > [!IMPORTANT]
-> Les rubriques sont dans `rubriques/` et pas à la racine : un serveur web ne liste pas un dossier qui contient un `index.html`. Et en double-cliquant sur `index.html`, les pages s'ouvrent mais le menu reste vide, car le navigateur interdit à une page locale de lire un dossier.
+> Les rubriques sont dans `rubriques/` et pas à la racine : un serveur web ne liste pas un dossier qui contient un `index.html`. Et en double-cliquant sur `index.html`, les pages s'ouvrent mais le menu reste vide, car le navigateur interdit à une page locale de lire un dossier : lance `npm start`.
 
-## Installation sur un serveur
+## Lancer avec Node.js
+
+Il faut **Node.js 18 ou plus récent**. Rien à installer d'autre (`npm install` n'est pas nécessaire).
+
+```bash
+git clone https://github.com/bideur2006-code/netkit-sio.git
+cd netkit-sio
+npm start                          # http://localhost:8080
+PORT=3000 npm start                # autre port
+HOTE=127.0.0.1 npm start           # seulement depuis la machine (derrière un reverse proxy)
+```
+
+Mise à jour : `git pull`. Les pages ajoutées apparaissent sans redémarrer le serveur.
+
+<details>
+<summary><strong>Service systemd (démarrage automatique sur une VM)</strong></summary>
+
+`/etc/systemd/system/netkit-sio.service` :
+
+```ini
+[Unit]
+Description=NetKit SIO
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/netkit-sio
+ExecStart=/usr/bin/node serveur.js
+Environment=PORT=8080
+DynamicUser=yes
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo git clone https://github.com/bideur2006-code/netkit-sio.git /opt/netkit-sio
+sudo systemctl daemon-reload && sudo systemctl enable --now netkit-sio
+```
+
+Derrière nginx, il suffit d'un `proxy_pass http://127.0.0.1:8080;`.
+</details>
+
+## Ou avec un serveur web classique
 
 ```bash
 git clone https://github.com/bideur2006-code/netkit-sio.git /var/www/netkit-sio

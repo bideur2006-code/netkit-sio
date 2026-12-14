@@ -466,7 +466,7 @@ Comment le projet est construit (à respecter) :
 4. La section commence par un <header> avec span.eyebrow, h1 et p.lede. Réutilise les composants existants plutôt que d'en créer : .tools (deux colonnes), .panel, .panel-head, .field avec label et input[type=text] ou textarea, .chips/.chip (exemples cliquables), .result, dl.kv, .steps/.step, .badge, .verdict, .callout, .note, .tablewrap avec table.modes, .tabs/.tab/.tabpanel, et .code > button.copy + pre (le bouton Copier fonctionne seul).
 5. Couleurs : uniquement les variables CSS existantes (--bg, --surface, --sunk, --ink, --muted, --line, --accent, --accent-soft, --ok, --warn, --flip, --ins…). Elles gèrent déjà les thèmes clair et sombre. Lien vers un autre outil : chemin relatif, ex. ../proxmox/multi-entreprise.html.
 6. JavaScript propre à l'outil : dans un <script> en bas de sa page, après netkit.js. Donne un id stable à chaque champ de formulaire.
-7. Rien à générer ni à déclarer ailleurs : l'accueil découvre tout seul les dossiers qui contiennent un _rubrique.json et les pages qui contiennent un netkit-meta. Le serveur web doit lister le contenu des dossiers (autoindex).
+7. Rien à générer ni à déclarer ailleurs : l'accueil découvre tout seul les dossiers qui contiennent un _rubrique.json et les pages qui contiennent un netkit-meta. Le serveur liste le contenu des dossiers : npm start (serveur.js) le fait, nginx et Apache avec l’autoindex.
 8. Contraintes : aucune requête réseau, pas de bibliothèque externe sauf nécessité réelle, textes en français, utilisable sur téléphone (400 px de large).
 9. L'outil s'ouvre avec un exemple déjà rempli qui montre tout de suite ce qu'il fait.
 10. Exemples, captures et commandes : uniquement des données fictives. Jamais une vraie adresse IP, un vrai nom de machine, de domaine ou de personne, un vrai compte, un mot de passe, une empreinte de certificat ou une adresse MAC réelle, même si je t'en donne. Utilise :
@@ -560,7 +560,7 @@ Rends le fichier HTML complet.`;
   /* ---------- Recherche globale ---------- */
   const norm = t => (t||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
   /* ---------- Découverte automatique ----------
-     Le serveur web liste le contenu du dossier rubriques/ et de ses sous-dossiers (autoindex nginx, Apache, Caddy…).
+     Le serveur liste le contenu du dossier rubriques/ et de ses sous-dossiers (serveur.js lancé par npm start, ou autoindex nginx, Apache, Caddy…).
      La racine ne peut pas être listée : elle contient index.html, que le serveur renvoie à la place. On y lit :
      - les dossiers qui contiennent un _rubrique.json  -> les rubriques ;
      - les .html de ces dossiers qui contiennent un <script id="netkit-meta"> -> les pages.
@@ -623,8 +623,8 @@ Rends le fichier HTML complet.`;
   function erreurCatalogue(e){
     console.warn("NetKit SIO : découverte impossible", e);
     const msg = location.protocol === "file:"
-      ? "Le menu se construit en lisant les dossiers : ouvre NetKit SIO depuis le serveur web (la VM), pas en double-cliquant sur le fichier."
-      : "Le menu n'a pas pu être construit : le serveur web doit lister le contenu des dossiers (autoindex activé). Voir README.md.";
+      ? "Le menu se construit en lisant les dossiers : lance le serveur (npm start) puis ouvre http://localhost:8080, pas le fichier en double-cliquant."
+      : "Le menu n'a pas pu être construit : lance-le avec npm start, ou active l’autoindex de ton serveur web. Voir README.md.";
     const p = document.createElement("p"); p.className = "callout"; p.textContent = msg;
     const v = document.querySelector("main .view"); if(v) v.prepend(p);
   }

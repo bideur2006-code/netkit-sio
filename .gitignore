@@ -5,3 +5,6 @@ Thumbs.db
 *.swp
 .vscode/
 .idea/
+
+# Node.js
+node_modules/
