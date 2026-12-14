@@ -1,6 +1,6 @@
 {
   "name": "netkit-sio",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Kit réseau et système du labo BTS SIO, servi par Node.js sans dépendance.",
   "license": "MIT",
   "private": true,
