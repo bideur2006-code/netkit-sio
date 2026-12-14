@@ -54,9 +54,9 @@ window.NETKIT_GL = {
    ],
    [
     "Ports",
-    "ss -tulpn",
-    "Ports TCP/UDP en écoute et programme associé.",
-    "Savoir si un service écoute, et sur quelle adresse."
+    "sudo ss -tulpn",
+    "Ports ouverts (TCP et UDP en écoute) et programme qui utilise chacun : -t TCP, -u UDP, -l en écoute, -p programme, -n numéros.",
+    "Sans sudo, la colonne du programme reste vide. 0.0.0.0 ou [::] = joignable depuis le réseau, 127.0.0.1 = seulement depuis la machine."
    ],
    [
     "DNS",
@@ -282,6 +282,21 @@ window.NETKIT_GL = {
     "Ports",
     "ss -s",
     "Résumé du nombre de connexions par état."
+   ],
+   [
+    "Ports",
+    "sudo ss -tulpn | grep :<port>",
+    "Qui écoute sur un port précis (ex. grep :80)."
+   ],
+   [
+    "Ports",
+    "sudo ss -tnp",
+    "Connexions TCP établies en ce moment, avec le programme de chaque côté local."
+   ],
+   [
+    "Ports",
+    "sudo netstat -tulpn",
+    "Ancienne commande équivalente à ss -tulpn (paquet net-tools), encore présente sur les vieux systèmes."
    ],
    [
     "Ports",
