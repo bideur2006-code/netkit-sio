@@ -1,6 +1,7 @@
 ---
 pastille: ?!
 resume: La question comme on se la pose, la commande juste en dessous.
+tags: linux, windows, astuces
 ordre: 10
 ---
 # Les trucs qu'on oublie

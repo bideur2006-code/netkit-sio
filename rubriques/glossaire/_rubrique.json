@@ -4,6 +4,7 @@
   "mark": ">_",
   "color": "gris",
   "desc": "Les commandes réseau à connaître sous Linux, sous Windows en PowerShell, et sur les switchs et routeurs Cisco.",
+  "famille": "memo",
   "ordre": 50,
   "en": {"label": "Glossary", "desc": "Network commands to know on Linux, on Windows with PowerShell, and on Cisco switches and routers."}
 }

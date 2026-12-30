@@ -4,6 +4,7 @@
   "mark": "srv",
   "color": "vert",
   "desc": "Administrer les services du serveur : Nextcloud et les autres applications.",
+  "famille": "serveurs",
   "ordre": 70,
   "en": {"label": "Services", "desc": "Administer the server's services: Nextcloud and other applications."}
 }

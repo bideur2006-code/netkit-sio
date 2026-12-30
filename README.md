@@ -184,6 +184,10 @@ server {
 ```
 </details>
 
+## Catégories et tags
+
+L'accueil range les rubriques par catégorie : champ `famille` de `_rubrique.json` (`reseau`, `securite`, `serveurs`, `memo`). Chaque page a des tags (`"tags": [...]` dans `netkit-meta`, ligne `tags: a, b` en tête d'une fiche Markdown) : ils s'affichent sur la page et se cherchent avec `#tag`.
+
 ## Français et anglais
 
 Le bouton **EN / FR** en haut de chaque page change la langue (ou `?lang=en` dans l'adresse). La traduction des pages et du glossaire est dans `assets/en.js`, chargé seulement en anglais. Un texte absent de ce fichier reste en français : après avoir modifié un paragraphe, mets à jour son entrée (la clé est le texte français). Les fiches Markdown se traduisent avec un fichier `ma-fiche.en.md`.

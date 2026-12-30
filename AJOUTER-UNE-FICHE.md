@@ -47,6 +47,7 @@ pastille: SSH            (2 à 5 caractères sur la tuile)
 resume: Une phrase.      (sous le titre et sur la tuile)
 ordre: 20                (petit nombre = affiché en premier)
 groupe: Linux            (regroupe les fiches d'une même rubrique)
+tags: linux, dns         (affichés sur la fiche, à chercher avec #dns)
 voir: vpn/ipsec-pfsense  (liens « Voir aussi », séparés par des virgules)
 ---
 ```

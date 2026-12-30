@@ -1,6 +1,7 @@
 ---
 pastille: ?!
 resume: The question as you'd ask it, with the command right below.
+tags: linux, windows, tips
 ordre: 10
 ---
 # The things we forget

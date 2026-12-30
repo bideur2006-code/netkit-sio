@@ -152,7 +152,7 @@
     const item = {
       page, md: true, label: titre, desc: resume, sample: tete.exemple || "",
       glyph: tete.pastille || titre.replace(/[^\p{L}\p{N}]/gu, "").slice(0, 2).toUpperCase(),
-      sub: tete.groupe || "", ordre: tete.ordre ? Number(tete.ordre) : 999,
+      sub: tete.groupe || "", tags: (tete.tags || "").split(",").map(t => t.trim().toLowerCase().replace(/^#/, "").replace(/\s+/g, "-")).filter(Boolean), ordre: tete.ordre ? Number(tete.ordre) : 999,
       see: (tete.voir || "").split(",").map(s => s.trim()).filter(Boolean).map(p => [p, ""])
     };
     return {item, resume: tete.resume || tete["résumé"] || "", html: blocs(L, base)};

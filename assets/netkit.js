@@ -38,8 +38,9 @@
     const estSombre = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
     const libelle = () => { const s = estSombre(), texte = s ? L("Thème clair","Light theme") : L("Thème sombre","Dark theme");
       t.innerHTML = `<span class="long">${texte}</span><span class="court" aria-hidden="true">${s?"☀":"☾"}</span>`; t.setAttribute("aria-label", texte); };
-    t.addEventListener("click", ()=>{ const v = estSombre() ? "light" : "dark"; document.documentElement.dataset.theme = v;
-      try{ localStorage.setItem("netkit-theme", v); }catch(x){} libelle(); });
+    t.addEventListener("click", ()=>{ const v = estSombre() ? "light" : "dark";
+      const changer = () => { document.documentElement.dataset.theme = v; try{ localStorage.setItem("netkit-theme", v); }catch(x){} libelle(); };
+      if(document.startViewTransition) document.startViewTransition(changer); else changer(); });
     libelle();
     fin.append(t, b); barre.appendChild(fin);
     if(!EN) return;
@@ -102,15 +103,22 @@
   const chemin = p => FICHES.has(p) ? "fiche.html?p=" + p.split("/").map(encodeURIComponent).join("/") : "rubriques/" + p + ".html";
   const toolHref = p => ROOT + chemin(p);
   function renderHome(){
-    const carte = c => { const reste = c.items.length - 3;
+    const carte = (c, rang) => { const reste = c.items.length - 3;
       return `
-      <a class="hcard" href="#${c.id}" data-color="${esc(c.color||"bleu")}" style="--cc:var(--c-${c.color||'bleu'})">
+      <a class="hcard" href="#${c.id}" data-color="${esc(c.color||"bleu")}" style="--cc:var(--c-${c.color||'bleu'});--i:${rang}">
         <span class="hcard-top"><span class="badge-r" aria-hidden="true">${esc(c.mark)}</span>
           <span class="nb">${c.review?`<span class="avoir">${esc(c.review)}</span><br>`:""}${plural(c.items.length)}</span></span>
         <h2>${esc(c.label)}</h2>
         <ul>${c.items.slice(0,3).map(i=>`<li>${esc((i.sub && c.items.filter(x=>x.label===i.label).length>1 ? i.sub+L(" : ",": ") : "") + i.label)}</li>`).join("")}${reste>0?`<li class="plus">+ ${reste} ${L(reste>1?"autres":"autre","more")}</li>`:""}</ul>
       </a>`; };
-    $("#homeTiles").innerHTML = MENU.filter(c=>!c.bottom).map(carte).join("");
+    const familles = [["reseau",L("Réseau","Network")],["securite",L("Sécurité","Security")],["serveurs",L("Serveurs et services","Servers and services")],
+      ["memo",L("Commandes et fiches","Commands and notes")],["",L("Autres","Other")]];
+    const connue = c => familles.some(f=>f[0] && f[0]===c.famille);
+    let n = 0;
+    $("#homeTiles").innerHTML = familles.map(([id,nom])=>{
+      const liste = MENU.filter(c=>!c.bottom && (id ? c.famille===id : !connue(c)));
+      return liste.length ? `<section class="famille"><h2>${nom}</h2><div class="homegrid">${liste.map(c=>carte(c, n++)).join("")}</div></section>` : "";
+    }).join("");
     /* La rubrique des prompts n'a pas de carte : un lien en haut de l'accueil. */
     const bas = MENU.find(c=>c.bottom), fin = document.querySelector(".appbar-end");
     if(bas && fin && !fin.querySelector(".navlink")){ const a = document.createElement("a"); a.className = "navlink"; a.href = "#"+bas.id;
@@ -139,6 +147,7 @@
         <span class="genre">${genre[i.type]||""}</span>
         <h2>${esc(i.label)}</h2>
         <p>${esc(i.desc)}</p>
+        ${etiquettes(i.tags)}
         ${i.sample?`<span class="sample">${esc(i.sample)}</span>`:""}
       </a>`;
     const groups = [];
@@ -151,6 +160,11 @@
   }
   /* ---------- Habillage commun : pastille de la rubrique, autres rubriques, sommaire des cours ---------- */
   const pastille = (c, cl) => `<span class="pastille ${cl||""}" data-color="${esc(c.color||"bleu")}" aria-hidden="true">${esc(c.mark)}</span>`;
+  const etiquettes = (tags, bouton) => tags && tags.length ? `<span class="tags">${tags.map(t=>
+    bouton ? `<button type="button" class="tag" data-tag="${esc(t)}">#${esc(t)}</button>` : `<span class="tag" data-tag="${esc(t)}">#${esc(t)}</span>`).join("")}</span>` : "";
+  /* Cliquer un tag, où qu'il soit, ouvre la recherche sur ce tag. */
+  document.addEventListener("click", e=>{ const t = e.target.closest("[data-tag]"); if(!t || t.closest(".gres")) return;
+    e.preventDefault(); e.stopPropagation(); gs.value = "#"+t.dataset.tag; window.scrollTo({top:0, behavior:"smooth"}); gs.focus({preventScroll:true}); search(); }, true);
   function habiller(entete, c){
     if(!entete) return;
     entete.querySelectorAll(":scope > .pastille").forEach(x=>x.remove());
@@ -167,6 +181,8 @@
     const r = findTool(PAGE); if(!r) return;
     const vue = document.querySelector("main .view"); if(!vue) return;
     habiller(vue.querySelector(":scope > header"), r.c);
+    const tete = vue.querySelector(":scope > header");
+    if(tete && r.i.tags && r.i.tags.length && !tete.querySelector(".tags")) tete.insertAdjacentHTML("beforeend", etiquettes(r.i.tags, true));
     /* Calculateur : la saisie, puis les résultats, puis le binaire. */
     const bin = document.querySelector("#v4Bin");
     if(bin){ const p = document.createElement("div"); p.className = "panel binaire"; p.innerHTML = `<h2>${L("En binaire","In binary")}</h2>`; p.appendChild(bin); vue.querySelector(".tools").after(p); }
@@ -196,6 +212,10 @@
     grille.append(som, corps);
     const aussi = vue.querySelector(":scope > .seealso"); if(aussi) grille.appendChild(aussi);
     vue.appendChild(grille);
+    const liens = [...som.querySelectorAll("a")];
+    const suivre = () => { let n = 0; titres.forEach((h,i)=>{ if(h.getBoundingClientRect().top < 160) n = i; });
+      liens.forEach((a,i)=>a.classList.toggle("ici", i===n)); };
+    addEventListener("scroll", suivre, {passive:true}); suivre();
   }
   function flashEl(el){
     const tp = el.closest(".tabpanel[hidden]");
@@ -607,9 +627,9 @@ Rubriques déjà présentes :
 - ${list}
 
 Comment le projet est construit (à respecter) :
-1. Un dossier par rubrique dans rubriques/ (ex. rubriques/ipv4/) avec un fichier _rubrique.json : {"id", "label", "mark", "color", "desc", "ordre"}, plus "review" ou "bottom" facultatifs. color est le nom d'un câble : bleu, violet, rouge, sarcelle, gris, rose, vert, jaune. Une nouvelle rubrique prend un ordre plus petit que celui de "prompts", qui reste en bas de l'accueil.
+1. Un dossier par rubrique dans rubriques/ (ex. rubriques/ipv4/) avec un fichier _rubrique.json : {"id", "label", "mark", "color", "desc", "ordre"}, plus "famille" (reseau, securite, serveurs ou memo : la catégorie sur l'accueil), "review" ou "bottom" facultatifs. color est le nom d'un câble : bleu, violet, rouge, sarcelle, gris, rose, vert, jaune. Une nouvelle rubrique prend un ordre plus petit que celui de "prompts", qui reste en bas de l'accueil.
 2. Une page HTML par notion, dans le dossier de sa rubrique, nommée d'après la notion en minuscules avec des tirets (ex. rubriques/ipv4/sous-reseau.html). Copie la structure d'une page existante : <body data-root="../../" data-page="rubrique/nom-du-fichier">, la barre du haut, <main class="wrap"> avec une seule <section class="view">, le pied de page et les 2 scripts en bas (glossaire-data.js, netkit.js).
-3. Les infos de la page sont dans <script type="application/json" id="netkit-meta"> : {"label", "glyph", "desc", "sample", "sub", "ordre", "see"}. glyph est un texte très court (2 à 5 caractères) affiché en grand sur la tuile, sample un exemple d'une ligne, sub la sous-catégorie (facultative), see la liste [["rubrique/page", "pourquoi"]] du bloc « Voir aussi ». Mets dans see les outils dont celui-ci a besoin, et ajoute le nouvel outil dans le see des pages existantes qui en ont besoin.
+3. Les infos de la page sont dans <script type="application/json" id="netkit-meta"> : {"label", "glyph", "desc", "sample", "sub", "ordre", "see", "tags"}. glyph est un texte très court (2 à 5 caractères) affiché en grand sur la tuile, sample un exemple d'une ligne, sub la sous-catégorie (facultative), see la liste [["rubrique/page", "pourquoi"]] du bloc « Voir aussi ». Mets dans see les outils dont celui-ci a besoin, et ajoute le nouvel outil dans le see des pages existantes qui en ont besoin.
 4. La section commence par un <header> avec span.eyebrow, h1 et p.lede. Réutilise les composants existants plutôt que d'en créer : .tools (deux colonnes), .panel, .panel-head, .field avec label et input[type=text] ou textarea, .chips/.chip (exemples cliquables), .result, dl.kv, .steps/.step, .badge, .verdict, .callout, .note, .tablewrap avec table.modes, .tabs/.tab/.tabpanel, et .code > button.copy + pre (le bouton Copier fonctionne seul).
 5. Couleurs : uniquement les variables CSS existantes (--bg, --surface, --sunk, --ink, --muted, --line, --accent, --accent-soft, --ok, --warn, --flip, --ins…). Elles gèrent déjà les thèmes clair et sombre. Lien vers un autre outil : chemin relatif, ex. ../proxmox/multi-entreprise.html.
 6. JavaScript propre à l'outil : dans un <script> en bas de sa page, après netkit.js. Donne un id stable à chaque champ de formulaire.
@@ -782,16 +802,16 @@ Rends le fichier HTML complet.`;
     return rubs;
   }
   function indexer(rubs){
-    const add = (kind, title, sub, href, text, c) => IDX.push({kind, title, sub, c, text:norm(text),
+    const add = (kind, title, sub, href, text, c, tags=[]) => IDX.push({kind, title, sub, c, tags, text:norm(text+" "+tags.join(" ")),
       go:()=>{ location.href = ROOT + href; if(PAGE && href.split("#")[0] === chemin(PAGE)) setTimeout(route, 30); }});
     rubs.forEach(r=>r._pages.forEach(p=>{
       const it = p.item, sub = r.label + (it.sub ? " › " + it.sub : "");
-      add("outil", it.label, sub, chemin(it.page), [it.label, it.desc, it.sample, sub, p.corps].join(" "), r);
-      p.titres.forEach(([id, tx])=>add("page", tx.length > 96 ? tx.slice(0,94)+"…" : tx, r.label + " › " + it.label, chemin(it.page) + "#" + id, tx, r));
+      add("outil", it.label, sub, chemin(it.page), [it.label, it.desc, it.sample, sub, p.corps].join(" "), r, it.tags);
+      p.titres.forEach(([id, tx])=>add("page", tx.length > 96 ? tx.slice(0,94)+"…" : tx, r.label + " › " + it.label, chemin(it.page) + "#" + id, tx, r, it.tags));
     }));
     Object.entries(GL).forEach(([k,g])=>g.rows.forEach(row=>{
       const cmd = g.cisco ? row[2] : row[1], what = g.cisco ? row[3] : row[2];
-      add("commande", cmd, (g.label||(g.cisco?"Cisco":"Linux"))+" · "+what, "rubriques/glossaire/"+k+".html#cmd="+encodeURIComponent(cmd), row.join(" "), {mark:">_", color:"gris"});
+      add("commande", cmd, (g.label||(g.cisco?"Cisco":"Linux"))+" · "+what, "rubriques/glossaire/"+k+".html#cmd="+encodeURIComponent(cmd), row.join(" "), {mark:">_", color:"gris"}, [k.split("-")[0], row[0].toLowerCase().replace(/\s+/g,"-")]);
     }));
   }
   function erreurCatalogue(e){
@@ -804,18 +824,45 @@ Rends le fichier HTML complet.`;
   }
   let RES = [], ACT = 0;
   const gs = $("#gsearch"), gr = $("#gres");
+  let FILTRE = "tout";
+  /* Surligne les mots cherchés (les accents ne comptent pas). */
+  function surligner(texte, mots){
+    const n = norm(texte); if(n.length !== texte.length) return esc(texte);
+    const zones = []; mots.forEach(m=>{ for(let i = n.indexOf(m); m && i >= 0; i = n.indexOf(m, i+m.length)) zones.push([i, i+m.length]); });
+    let h = "", fin = 0; zones.sort((a,b)=>a[0]-b[0]).forEach(([a,b])=>{ if(b <= fin) return; a = Math.max(a,fin); h += esc(texte.slice(fin,a)) + "<mark>" + esc(texte.slice(a,b)) + "</mark>"; fin = b; });
+    return h + esc(texte.slice(fin));
+  }
+  function explorer(){
+    const nb = {}; IDX.filter(e=>e.kind==="outil").forEach(e=>e.tags.forEach(t=>nb[t] = (nb[t]||0)+1));
+    const tags = Object.keys(nb).sort((a,b)=>nb[b]-nb[a] || a.localeCompare(b)).slice(0,24);
+    if(!tags.length){ gr.hidden = true; return; }
+    RES = [];
+    gr.innerHTML = `<h4>${L("Explorer par tag","Browse by tag")}</h4><div class="gtags">${tags.map(t=>
+      `<button type="button" class="tag" data-q="#${esc(t)}">#${esc(t)} <i>${nb[t]}</i></button>`).join("")}</div>
+      <p class="aide">${L("Tape un mot, une commande, une erreur ou un #tag.","Type a word, a command, an error or a #tag.")}</p>`;
+    gr.hidden = false;
+  }
   function search(){
     const q = norm(gs.value).trim(); const words = q.split(/\s+/).filter(Boolean);
-    if(!words.length){ gr.hidden = true; return; }
-    const hit = IDX.filter(e=>words.every(w=>e.text.includes(w)));
-    const score = e => (norm(e.title).includes(q) ? 0 : 1);
-    const pick = (k,n) => hit.filter(e=>e.kind===k).sort((a,b)=>score(a)-score(b)).slice(0,n);
-    const groups = [[L("Outils","Tools"),pick("outil",6)],[L("Commandes","Commands"),pick("commande",8)],[L("Dans les pages","In pages"),pick("page",10)]].filter(g=>g[1].length);
+    if(!words.length){ explorer(); return; }
+    const mots = words.filter(w=>w[0]!=="#"), tags = words.filter(w=>w[0]==="#").map(w=>w.slice(1)).filter(Boolean);
+    const hit = IDX.filter(e=>mots.every(w=>e.text.includes(w)) && tags.every(t=>e.tags.some(x=>norm(x).startsWith(t))));
+    const phrase = mots.join(" ");
+    const score = e => norm(e.title).startsWith(phrase) ? 0 : norm(e.title).includes(phrase) ? 1 : e.tags.some(t=>mots.includes(norm(t))) ? 2 : 3;
+    const types = [["outil",L("Outils","Tools"),6],["commande",L("Commandes","Commands"),8],["page",L("Dans les pages","In pages"),8]];
+    const total = k => hit.filter(e=>e.kind===k).length;
+    if(FILTRE!=="tout" && !total(FILTRE)) FILTRE = "tout";
+    const groups = types.filter(t=>FILTRE==="tout" || t[0]===FILTRE)
+      .map(([k,h,max])=>[h, hit.filter(e=>e.kind===k).sort((a,b)=>score(a)-score(b)).slice(0, FILTRE==="tout" ? max : 40)]).filter(g=>g[1].length);
     RES = groups.flatMap(g=>g[1]); ACT = 0;
     let i = 0;
-    gr.innerHTML = groups.length ? groups.map(([h,list])=>`<h4>${h}</h4>`+list.map(e=>`
+    const onglets = [["tout",L("Tout","All"),hit.length], ...types.map(([k,h])=>[k,h,total(k)])];
+    gr.innerHTML = groups.length ? `<div class="gfiltres">${onglets.map(([k,h,n])=>
+        `<button type="button" data-f="${k}" aria-pressed="${k===FILTRE}"${n?"":" disabled"}>${h} <i>${n}</i></button>`).join("")}</div>`
+      + groups.map(([h,list])=>`<h4>${h}</h4>`+list.map(e=>`
       <button class="gr-item${e.kind==="commande"?" cmd":""}${i===0?" act":""}" data-gi="${i++}">
-        ${pastille(e.c||{mark:"·"},"moyenne")}<span class="txt"><span class="t">${esc(e.title)}</span><span class="s">${esc(e.sub)}</span></span></button>`).join("")).join("")
+        ${pastille(e.c||{mark:"·"},"moyenne")}<span class="txt"><span class="t">${surligner(e.title, mots)}</span><span class="s">${surligner(e.sub, mots)}</span></span>
+        <span class="tags">${e.tags.slice(0,3).map(t=>`<span class="tag">#${esc(t)}</span>`).join("")}</span></button>`).join("")).join("")
         + `<p class="aide">${L("↑ ↓ pour choisir · Entrée pour ouvrir · Échap pour fermer","↑ ↓ to choose · Enter to open · Esc to close")}</p>`
       : `<p class="empty">${L("Aucun résultat pour","No result for")} « ${esc(gs.value.trim())} ».</p>`;
     gr.hidden = false;
@@ -827,14 +874,19 @@ Rends le fichier HTML complet.`;
     const a = gr.querySelector(".gr-item.act"); if(a) a.scrollIntoView({block:"nearest"});
   }
   gs.addEventListener("input", search);
-  gs.addEventListener("focus", ()=>{ if(gs.value.trim()) search(); });
+  gs.addEventListener("focus", search);
   gs.addEventListener("keydown", e=>{
     if(e.key==="ArrowDown"){ e.preventDefault(); moveAct(1); }
     else if(e.key==="ArrowUp"){ e.preventDefault(); moveAct(-1); }
     else if(e.key==="Enter"){ e.preventDefault(); choose(ACT); }
     else if(e.key==="Escape"){ gr.hidden = true; gs.blur(); }
   });
-  gr.addEventListener("click", e=>{ const b = e.target.closest(".gr-item"); if(b) choose(+b.dataset.gi); });
+  gr.addEventListener("mousedown", e=>e.preventDefault()); /* le curseur reste dans le champ */
+  gr.addEventListener("click", e=>{ e.stopPropagation();
+    const f = e.target.closest("[data-f]"), q = e.target.closest("[data-q]"), b = e.target.closest(".gr-item");
+    if(f){ FILTRE = f.dataset.f; search(); gr.scrollTop = 0; }
+    else if(q){ gs.value = q.dataset.q; gs.focus(); search(); }
+    else if(b) choose(+b.dataset.gi); });
   document.addEventListener("click", e=>{ if(!e.target.closest(".gsearch")) gr.hidden = true; });
   document.addEventListener("keydown", e=>{
     const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
@@ -861,7 +913,7 @@ Rends le fichier HTML complet.`;
 
   /* ---------- Copier ---------- */
   function copy(text, btn){
-    const done = () => { const o=btn.textContent; btn.textContent=L('Copié','Copied'); setTimeout(()=>btn.textContent=o,1200); };
+    const done = () => { const o=btn.textContent; btn.textContent=L('Copié','Copied'); btn.classList.add('ok'); setTimeout(()=>{ btn.textContent=o; btn.classList.remove('ok'); },1200); };
     try{ navigator.clipboard.writeText(text).then(done, ()=>fallback()); }catch(e){ fallback(); }
     function fallback(){
       const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select();

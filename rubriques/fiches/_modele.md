@@ -1,6 +1,7 @@
 ---
 pastille: ABC
 resume: Une phrase qui dit à quoi sert la fiche.
+tags: exemple, linux
 ordre: 50
 ---
 # Titre de ma fiche

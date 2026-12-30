@@ -4,6 +4,7 @@
   "mark": "⇄",
   "color": "rose",
   "desc": "Relier deux sites ou des postes nomades par un tunnel chiffré : IPsec sur pfSense et FortiGate.",
+  "famille": "securite",
   "ordre": 60,
   "review": "À revoir",
   "en": {"label": "VPN", "desc": "Link two sites or remote users with an encrypted tunnel: IPsec on pfSense and FortiGate.", "review": "To review"}
