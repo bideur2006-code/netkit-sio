@@ -74,6 +74,9 @@
     if(TR.a) document.querySelectorAll("main [aria-label], main [placeholder], main [title]").forEach(el=>traduireDans(el));
   }
 
+  /* Sur petit écran, le champ de recherche est court : sans le raccourci clavier. */
+  if(matchMedia("(max-width:560px)").matches){ const s = document.querySelector("#gsearch"); if(s) s.placeholder = L("Rechercher…","Search…"); }
+
   /* Ancres des titres : mêmes numéros que ceux calculés par la recherche (chargerCatalogue). */
   (function anchorHeadings(){ let k = 0;
     document.querySelectorAll("main h2, main h3, main .code-label").forEach(el=>{ k++; if(!el.id) el.id = "h-"+k; }); })();
@@ -602,7 +605,7 @@ Rends le fichier HTML complet.`;
     const ess = g.rows[0].length === (g.cisco ? 5 : 4);
     box.innerHTML = `
       <div class="glbar">
-        <input type="text" id="gl-${key}-q" placeholder="Rechercher une commande ou un mot (ex. route, vlan, dns)" autocomplete="off" spellcheck="false">
+        <input type="text" id="gl-${key}-q" aria-label="Filtrer les commandes" placeholder="Filtrer (ex. route, vlan, dns)" autocomplete="off" spellcheck="false">
         <div class="chips">${["Toutes",...cats].map((c,i)=>`<button class="chip glchip${i?'':' on'}" data-glcat="${esc(c)}">${esc(c)}</button>`).join("")}</div>
       </div>
       <div class="tablewrap"><table class="modes plain gltable">
