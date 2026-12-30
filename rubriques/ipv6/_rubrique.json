@@ -4,5 +4,6 @@
   "mark": "v6",
   "color": "violet",
   "desc": "Adressage 128 bits : EUI-64, vie privée et analyse d'adresses.",
-  "ordre": 20
+  "ordre": 20,
+  "en": {"label": "IPv6", "desc": "128-bit addressing: EUI-64, privacy and address analysis."}
 }

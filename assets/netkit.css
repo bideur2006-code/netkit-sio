@@ -303,3 +303,34 @@ details.cli[open] summary{margin-bottom:14px}
 .seealso a span{font-size:.85rem;color:var(--muted)}
 footer{font-size:.8rem;color:var(--muted);max-width:1120px;margin:0 auto;padding-bottom:32px}
 @media (prefers-reduced-motion:no-preference){.tab,.chip,.copy,.navlink,.card{transition:color .15s,background .15s,border-color .15s}}
+
+/* Fiches Markdown */
+.md{display:flex;flex-direction:column;gap:16px;min-width:0}
+.md h2{margin-top:20px}
+.md h3{margin-top:8px}
+.md ul,.md ol{margin:0;padding-left:22px;max-width:72ch}
+.md li{margin:4px 0}
+.md a{color:var(--accent)}
+.md code{background:var(--sunk);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.md .code pre{padding-right:90px}
+.md hr{border:0;border-top:1px solid var(--line);width:100%;margin:8px 0}
+.md blockquote{margin:0;padding-left:14px;border-left:3px solid var(--line);color:var(--muted)}
+.md kbd{font-family:var(--f-mono);font-size:.82em;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--surface)}
+.md img{border-radius:var(--r);vertical-align:middle}
+.md-image{margin:0}
+/* Schémas draw.io : fond blanc, pour rester lisibles en thème sombre. */
+.md-schema{display:block;overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px;text-align:center}
+.md-schema img{border-radius:0}
+.md-image figcaption{font-size:.85rem;color:var(--muted);margin-top:6px}
+.md-encadre{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:var(--r);background:var(--accent-soft)}
+.md-encadre.astuce{background:var(--ok-bg)}
+.md-encadre.important{background:var(--flip-bg)}
+.md-encadre.attention,.md-encadre.danger{background:var(--warn-bg)}
+.md-encadre.danger{border:1px solid var(--warn)}
+.md-cartes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:16px}
+.md-carte{display:flex;flex-direction:column;gap:10px;padding:20px;background:var(--surface);border:1px solid var(--line);border-radius:18px;min-width:0}
+.md-carte h3{margin:0}
+.md-carte .code pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.md-plier{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:12px 16px}
+.md-plier summary{cursor:pointer;font-weight:600}
+.md-plier[open] summary{margin-bottom:12px}

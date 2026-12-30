@@ -5,5 +5,6 @@
   "color": "violet",
   "desc": "Des prompts prêts à copier pour qu'une IA ajoute des outils à NetKit SIO, ou fabrique ta propre boîte à outils.",
   "ordre": 90,
-  "bottom": true
+  "bottom": true,
+  "en": {"label": "Prompt templates", "desc": "Ready-to-copy prompts so an AI can add tools to NetKit SIO, or build your own toolbox."}
 }

@@ -4,5 +4,6 @@
   "mark": "ssh",
   "color": "bleu",
   "desc": "Administrer les équipements à distance sans tout exposer : bastion SSH, ProxyJump, qui bloque quoi.",
-  "ordre": 65
+  "ordre": 65,
+  "en": {"label": "Admin access", "desc": "Administer devices remotely without exposing everything: SSH bastion, ProxyJump, who blocks what."}
 }

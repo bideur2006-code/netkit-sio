@@ -4,5 +4,6 @@
   "mark": "nft",
   "color": "rouge",
   "desc": "Pare-feu Linux nftables : générer des règles, savoir quel ICMPv6 laisser passer, retrouver les commandes.",
-  "ordre": 30
+  "ordre": 30,
+  "en": {"label": "Filtering", "desc": "Linux nftables firewall: generate rules, know which ICMPv6 to allow, find the commands."}
 }

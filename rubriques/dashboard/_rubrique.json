@@ -4,5 +4,6 @@
   "mark": "▦",
   "color": "sarcelle",
   "desc": "Tableaux de bord à lancer dans un terminal pour voir l'état du réseau d'un coup d'œil.",
-  "ordre": 40
+  "ordre": 40,
+  "en": {"label": "Dashboard", "desc": "Terminal dashboards to see the state of the network at a glance."}
 }

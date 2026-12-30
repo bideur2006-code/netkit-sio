@@ -4,5 +4,6 @@
   "mark": "v4",
   "color": "bleu",
   "desc": "Adressage 32 bits : sous-réseaux, masques et types d'adresses.",
-  "ordre": 10
+  "ordre": 10,
+  "en": {"label": "IPv4", "desc": "32-bit addressing: subnets, masks and address types."}
 }

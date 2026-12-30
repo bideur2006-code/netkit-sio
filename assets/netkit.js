@@ -1,10 +1,79 @@
 /* NetKit SIO : code commun à toutes les pages. */
 (function(){
+  /* En anglais, la traduction (assets/en.js) doit être là avant que les outils se construisent : on la charge, puis ce fichier à nouveau. */
+  {
+    let l = new URLSearchParams(location.search).get("lang");
+    try{ l = l || localStorage.getItem("netkit-lang"); }catch(e){}
+    if(l === "en" && !window.NETKIT_EN){
+      const charger = src => new Promise(ok=>{ const s = document.createElement("script"); s.src = src; s.onload = s.onerror = ok; document.body.appendChild(s); });
+      const racine = (document.body.dataset.root || "") + "assets/";
+      window.NETKIT_EN = {};
+      charger(racine + "en.js").then(()=>charger(racine + "netkit.js"));
+      return;
+    }
+  }
   /* Sur une page, les éléments des autres outils n'existent pas : $ renvoie alors un champ vide détaché,
      ce qui laisse le code commun s'exécuter sans erreur. */
   const $ = s => document.querySelector(s) || document.createElement("input");
   const ROOT = document.body.dataset.root || "";
   const PAGE = document.body.dataset.page || "";
+  /* Langue : français par défaut, anglais au choix (bouton EN / FR, ou ?lang=en), gardée dans le navigateur. */
+  const LANG = (()=>{ const q = new URLSearchParams(location.search).get("lang");
+    try{ if(q==="en"||q==="fr") localStorage.setItem("netkit-lang", q); return q || localStorage.getItem("netkit-lang") || "fr"; }catch(e){ return q || "fr"; } })();
+  const EN = LANG === "en", L = (fr, en) => EN ? en : fr;
+  /* Version anglaise d'une rubrique ou d'une page : champ "en" de _rubrique.json ou de netkit-meta. */
+  const traduire = o => EN && o.en ? Object.assign(o, o.en) : o;
+  (function langue(){
+    document.documentElement.lang = LANG;
+    const barre = document.querySelector(".appbar-in"); if(!barre) return;
+    const b = document.createElement("button"); b.type = "button"; b.className = "back lang";
+    b.textContent = L("EN","FR"); b.title = L("English version","Version française");
+    b.addEventListener("click", e=>{ e.stopPropagation(); try{ localStorage.setItem("netkit-lang", L("en","fr")); }catch(x){}
+      const u = new URL(location.href); u.searchParams.set("lang", L("en","fr")); location.href = u; });
+    barre.appendChild(b);
+    if(!EN) return;
+    const txt = (s, v) => { const e = document.querySelector(s); if(e) e.innerHTML = v; };
+    txt("#backBtn", "← Back");
+    txt(".tagline", "The SIO lab network and system toolkit");
+    txt(".home-head .lede", "All the lab's tools and cheat sheets in one place: addressing, firewall, Proxmox, Linux, PowerShell and Cisco commands. Pick a section, or type a word, a command or an error in the search box (<kbd>/</kbd> key). Each tool links to the ones it needs.");
+    txt(".home-bottom .eyebrow", "Going further"); txt(".home-bottom h2", "Prompt templates");
+    txt(".home-bottom .panel-head p", "Have another AI add a tool to NetKit SIO, or build your own toolbox.");
+    txt("body > footer", "NetKit SIO · the lab's network and system toolkit · vibe coded with Claude Code · MIT licence. Calculations run in your browser: no data is sent.");
+    const s = document.querySelector("#gsearch"); if(s) s.placeholder = "Search…  ( / )";
+  })();
+  /* ---------- Traduction anglaise : blocs des pages, attributs, puis textes écrits par les outils ---------- */
+  const TR = (EN && window.NETKIT_EN) || {};
+  const net = t => t.replace(/\s+/g," ").trim();
+  function traduireTexte(noeud){
+    const brut = noeud.nodeValue, t = net(brut); if(!t) return;
+    let v = (TR.e && TR.e[t]) || (TR.g && TR.g[t]);
+    if(v === undefined){ v = brut; for(const [fr, en] of TR.f || []) if(v.includes(fr)) v = v.split(fr).join(en); }
+    else v = brut.replace(brut.trim(), () => v);
+    v = v.replace(/(\d) To(?![\p{L}])/gu, "$1 TB");
+    if(v !== brut) noeud.nodeValue = v;
+  }
+  function traduireDans(el){
+    if(el.nodeType === 3){ traduireTexte(el); return; }
+    if(el.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(el.tagName) || el.closest(".md")) return;
+    ["placeholder","aria-label","title"].forEach(a=>{ const v = el.getAttribute(a), n = v && ((TR.a && TR.a[v]) || (TR.e && TR.e[v])); if(n) el.setAttribute(a, n); });
+    [...el.childNodes].forEach(traduireDans);
+  }
+  /* Blocs entiers d'abord (le texte avec son gras, ses liens), texte par texte ensuite. */
+  function traduirePage(racine){
+    if(!TR.t || !racine) return;
+    racine.querySelectorAll("*").forEach(el=>{ if(!racine.contains(el) || el.closest("script,style")) return;
+      const k = net(el.textContent), v = k && Object.prototype.hasOwnProperty.call(TR.t, k) ? TR.t[k] : null;
+      /* jamais sur un bloc qui contient un champ, un bouton ou une zone de résultat : les outils les tiennent par référence */
+      if(v !== null && !el.querySelector("input,select,textarea,button,pre,[id]")) el.innerHTML = v; });
+    traduireDans(racine);
+  }
+  if(EN){
+    traduirePage(document.querySelector("main"));
+    new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if(n.parentElement && n.parentElement.closest("main, .gsearch")) traduireDans(n); })))
+      .observe(document.body, {childList:true, subtree:true});
+    if(TR.a) document.querySelectorAll("main [aria-label], main [placeholder], main [title]").forEach(el=>traduireDans(el));
+  }
+
   /* Ancres des titres : mêmes numéros que ceux calculés par la recherche (chargerCatalogue). */
   (function anchorHeadings(){ let k = 0;
     document.querySelectorAll("main h2, main h3, main .code-label").forEach(el=>{ k++; if(!el.id) el.id = "h-"+k; }); })();
@@ -14,9 +83,12 @@
 
   /* ---------- Rubriques et outils : découverts au chargement (voir chargerCatalogue plus bas) ---------- */
   let MENU = [];
-  const plural = n => n+" outil"+(n>1?"s":"");
+  const plural = n => n+L(" outil"," tool")+(n>1?"s":"");
   const findTool = p => { for(const c of MENU){ const i = c.items.find(x=>x.page===p); if(i) return {c, i}; } return null; };
-  const toolHref = p => ROOT + "rubriques/" + p + ".html";
+  /* Une page est soit rubriques/x/y.html, soit une fiche Markdown rubriques/x/y.md affichée par fiche.html. */
+  const FICHES = new Set();
+  const chemin = p => FICHES.has(p) ? "fiche.html?p=" + p.split("/").map(encodeURIComponent).join("/") : "rubriques/" + p + ".html";
+  const toolHref = p => ROOT + chemin(p);
   function renderHome(){
     const tile = c => `
       <a class="tile cat${c.bottom?" alt":""}${c.review?" review":""}" href="#${c.id}" style="--cc:var(--c-${c.color||'bleu'})">
@@ -24,31 +96,31 @@
         <span class="mark">${esc(c.mark)}</span>
         <h2>${esc(c.label)}</h2>
         <p>${esc(c.desc)}</p>
-        <span class="meta"><span class="cord"><i></i>câble ${esc(c.color||"bleu")} · ${plural(c.items.length)}</span><span>Entrer →</span></span>
+        <span class="meta"><span class="cord"><i></i>${L("câble "+esc(c.color||"bleu"), "cable")} · ${plural(c.items.length)}</span><span>${L("Entrer","Open")} →</span></span>
       </a>`;
     $("#homeTiles").innerHTML = MENU.filter(c=>!c.bottom).map(tile).join("");
     $("#homeBottom").innerHTML = MENU.filter(c=>c.bottom).map(tile).join("");
   }
   function renderCat(c){
-    $("#catEyebrow").textContent = "Rubrique · "+plural(c.items.length);
+    $("#catEyebrow").textContent = L("Rubrique","Section")+" · "+plural(c.items.length);
     $("#catTitle").textContent = c.label;
     $("#catDesc").textContent = c.desc;
     const rv = $("#catReview");
     rv.hidden = !c.review;
-    if(c.review) rv.textContent = c.review + " : le contenu de cette rubrique doit encore être vérifié avant de s'y fier.";
+    if(c.review) rv.textContent = c.review + L(" : le contenu de cette rubrique doit encore être vérifié avant de s'y fier.", ": check this section's content before relying on it.");
     const card = i=>`
       <a class="tile tool" href="${toolHref(i.page)}" style="--cc:var(--c-${c.color||'bleu'})">
         <span class="mark">${esc(i.glyph)}</span>
         <h2>${esc(i.label)}</h2>
         <p>${esc(i.desc)}</p>
-        <span class="sample">${esc(i.sample)}</span>
-        <span class="meta"><span></span><span>Ouvrir →</span></span>
+        ${i.sample?`<span class="sample">${esc(i.sample)}</span>`:""}
+        <span class="meta"><span></span><span>${L("Ouvrir","Open")} →</span></span>
       </a>`;
     const groups = [];
     c.items.forEach(i=>{ const k = i.sub||""; let g = groups.find(x=>x.k===k); if(!g){ g={k, items:[]}; groups.push(g); } g.items.push(i); });
     $("#catTiles").innerHTML = groups.map(g=>`
       <div class="subgroup">
-        ${g.k ? `<div class="subhead"><h2>${esc(g.k)}</h2><span>Sous-catégorie · ${plural(g.items.length)}</span></div>` : ""}
+        ${g.k ? `<div class="subhead"><h2>${esc(g.k)}</h2><span>${L("Sous-catégorie","Subcategory")} · ${plural(g.items.length)}</span></div>` : ""}
         <div class="tiles">${g.items.map(card).join("")}</div>
       </div>`).join("");
   }
@@ -90,10 +162,10 @@
     if(!PAGE) return;
     const r = findTool(PAGE); if(!r || !r.i.see || !r.i.see.length) return;
     const items = r.i.see.map(([p, why])=>{ const x = findTool(p); if(!x) return "";
-      return `<li><a href="${toolHref(p)}" style="--sc:var(--c-${x.c.color||"bleu"})"><b><i></i>${esc(x.c.label)} › ${esc(x.i.label)}</b><span>${esc(why)}</span></a></li>`; }).join("");
+      return `<li><a href="${toolHref(p)}" style="--sc:var(--c-${x.c.color||"bleu"})"><b><i></i>${esc(x.c.label)} › ${esc(x.i.label)}</b><span>${esc(why || x.i.desc)}</span></a></li>`; }).join("");
     if(!items) return;
-    const nav = document.createElement("nav"); nav.className = "seealso"; nav.setAttribute("aria-label","Voir aussi");
-    nav.innerHTML = `<h2>Voir aussi</h2><ul>${items}</ul>`;
+    const nav = document.createElement("nav"); nav.className = "seealso"; nav.setAttribute("aria-label", L("Voir aussi","See also"));
+    nav.innerHTML = `<h2>${L("Voir aussi","See also")}</h2><ul>${items}</ul>`;
     const v = document.querySelector("main .view"); if(v) v.appendChild(nav);
   }
   window.addEventListener("hashchange", route);
@@ -555,6 +627,10 @@ Rends le fichier HTML complet.`;
       cat = c.dataset.glcat; box.querySelectorAll(".glchip").forEach(x=>x.classList.toggle("on", x===c)); apply(); });
     apply();
   }
+  if(TR.g) Object.values(GL).forEach(g=>g.rows.forEach(r=>r.forEach((c,i)=>{ if(i !== (g.cisco?2:1) && TR.g[c]) r[i] = TR.g[c]; })));
+  const MOTS = {"hôte":"host","utilisateur":"user","commande":"command","propriété":"property","valeur":"value","préfixe":"prefix","réseau":"network","fichier":"file","dossier":"folder","chemin":"path","nom":"name"};
+  if(EN) Object.values(GL).forEach(g=>g.rows.forEach(r=>{ const i = g.cisco?2:1;
+    r[i] = r[i].replace(/<([^<>]+)>/g,(m,x)=>MOTS[x] ? "<"+MOTS[x]+">" : m).replace(/(^| )(fichier|dossier)(?=[ .\/]|$)/g,(m,a,x)=>a+MOTS[x]).replace(/\/chemin\//g,"/path/").replace("#Accès réservé#","#Restricted access#"); }));
   Object.keys(GL).forEach(renderGloss);
 
   /* ---------- Recherche globale ---------- */
@@ -578,27 +654,43 @@ Rends le fichier HTML complet.`;
   function lirePage(page, html){
     const m = html.match(/<script type="application\/json" id="netkit-meta">([\s\S]*?)<\/script>/);
     if(!m) return null;
-    let meta; try{ meta = JSON.parse(m[1]); }catch(e){ console.warn("netkit-meta invalide :", page, e); return null; }
+    let meta; try{ meta = traduire(JSON.parse(m[1])); }catch(e){ console.warn("netkit-meta invalide :", page, e); return null; }
     const doc = new DOMParser().parseFromString(html, "text/html");
+    if(EN) traduirePage(doc.querySelector("main"));
     const titres = []; let k = 0;
     doc.querySelectorAll("main h2, main h3, main .code-label").forEach(el=>{ k++;
       const tx = el.textContent.replace(/\s+/g," ").trim(); if(tx.length >= 3) titres.push([el.id || "h-"+k, tx]); });
     const main = doc.querySelector("main");
     return {item:{page, ...meta}, titres, corps: main ? main.textContent.replace(/\s+/g," ") : ""};
   }
+  function lireFiche(page, texte){
+    const f = window.NetkitMD.lire(page, texte, LANG);
+    const doc = new DOMParser().parseFromString("<main>" + f.html + "</main>", "text/html");
+    const titres = []; let k = 0;
+    doc.querySelectorAll("main h2, main h3").forEach(el=>{ k++;
+      const tx = el.textContent.replace(/\s+/g," ").trim(); if(tx.length >= 3) titres.push(["h-"+k, tx]); });
+    FICHES.add(page);
+    const corps = [...doc.querySelectorAll("p, li, pre, td, th, h2, h3, summary, strong")].map(e=>e.textContent).join(" ");
+    return {item:f.item, titres, corps: corps.replace(/\s+/g," ")};
+  }
   async function chargerCatalogue(){
+    if(!window.NetkitMD) await new Promise((ok, ko)=>{ const s = document.createElement("script"); s.src = ROOT + "assets/markdown.js"; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
     const base = (ROOT || "./") + "rubriques/";
     const dossiers = (await lister(base)).filter(n=>n.endsWith("/"));
     const rubs = (await Promise.all(dossiers.map(async d=>{
       const r = await fetch(base + d + "_rubrique.json", {cache:"no-store"}).catch(()=>null);
       if(!r || !r.ok) return null;
       let rub; try{ rub = await r.json(); }catch(e){ console.warn("_rubrique.json invalide :", d, e); return null; }
-      rub.id = d.replace(/\/$/,"");
-      const fichiers = (await lister(base + d)).filter(n=>n.endsWith(".html"));
-      const pages = (await Promise.all(fichiers.map(async f=>{
-        const rp = await fetch(base + d + f, {cache:"no-store"}).catch(()=>null);
+      rub.id = d.replace(/\/$/,""); traduire(rub);
+      const fichiers = (await lister(base + d)).filter(n=>n.endsWith(".html") || n.endsWith(".md"));
+      /* nom.en.md est la traduction de nom.md : lue à sa place en anglais, jamais listée à part. */
+      const anglais = new Set(fichiers.filter(n=>n.endsWith(".en.md")));
+      const pages = (await Promise.all(fichiers.filter(f=>!anglais.has(f)).map(async f=>{
+        const en = f.replace(/\.md$/, ".en.md");
+        const rp = await fetch(base + d + (EN && anglais.has(en) ? en : f), {cache:"no-store"}).catch(()=>null);
         if(!rp || !rp.ok) return null;
-        return lirePage(rub.id + "/" + f.replace(/\.html$/,""), await rp.text());
+        const nom = rub.id + "/" + f.replace(/\.(html|md)$/,"");
+        return f.endsWith(".md") ? lireFiche(nom, await rp.text()) : lirePage(nom, await rp.text());
       }))).filter(Boolean);
       pages.sort((a,b)=>(a.item.ordre??999)-(b.item.ordre??999) || a.item.label.localeCompare(b.item.label));
       rub.items = pages.map(p=>p.item); rub._pages = pages;
@@ -609,15 +701,15 @@ Rends le fichier HTML complet.`;
   }
   function indexer(rubs){
     const add = (kind, title, sub, href, text) => IDX.push({kind, title, sub, text:norm(text),
-      go:()=>{ location.href = ROOT + "rubriques/" + href; if(href.split("#")[0] === PAGE+".html") setTimeout(route, 30); }});
+      go:()=>{ location.href = ROOT + href; if(PAGE && href.split("#")[0] === chemin(PAGE)) setTimeout(route, 30); }});
     rubs.forEach(r=>r._pages.forEach(p=>{
       const it = p.item, sub = r.label + (it.sub ? " › " + it.sub : "");
-      add("outil", it.label, sub, it.page + ".html", [it.label, it.desc, it.sample, sub, p.corps].join(" "));
-      p.titres.forEach(([id, tx])=>add("page", tx.length > 96 ? tx.slice(0,94)+"…" : tx, r.label + " › " + it.label, it.page + ".html#" + id, tx));
+      add("outil", it.label, sub, chemin(it.page), [it.label, it.desc, it.sample, sub, p.corps].join(" "));
+      p.titres.forEach(([id, tx])=>add("page", tx.length > 96 ? tx.slice(0,94)+"…" : tx, r.label + " › " + it.label, chemin(it.page) + "#" + id, tx));
     }));
     Object.entries(GL).forEach(([k,g])=>g.rows.forEach(row=>{
       const cmd = g.cisco ? row[2] : row[1], what = g.cisco ? row[3] : row[2];
-      add("commande", cmd, (g.label||(g.cisco?"Cisco":"Linux"))+" · "+what, "glossaire/"+k+".html#cmd="+encodeURIComponent(cmd), row.join(" "));
+      add("commande", cmd, (g.label||(g.cisco?"Cisco":"Linux"))+" · "+what, "rubriques/glossaire/"+k+".html#cmd="+encodeURIComponent(cmd), row.join(" "));
     }));
   }
   function erreurCatalogue(e){
@@ -636,13 +728,13 @@ Rends le fichier HTML complet.`;
     const hit = IDX.filter(e=>words.every(w=>e.text.includes(w)));
     const score = e => (norm(e.title).includes(q) ? 0 : 1);
     const pick = (k,n) => hit.filter(e=>e.kind===k).sort((a,b)=>score(a)-score(b)).slice(0,n);
-    const groups = [["Outils",pick("outil",6)],["Commandes",pick("commande",8)],["Dans les pages",pick("page",10)]].filter(g=>g[1].length);
+    const groups = [[L("Outils","Tools"),pick("outil",6)],[L("Commandes","Commands"),pick("commande",8)],[L("Dans les pages","In pages"),pick("page",10)]].filter(g=>g[1].length);
     RES = groups.flatMap(g=>g[1]); ACT = 0;
     let i = 0;
     gr.innerHTML = groups.length ? groups.map(([h,list])=>`<h4>${h}</h4>`+list.map(e=>`
       <button class="gr-item${e.kind==="commande"?" cmd":""}${i===0?" act":""}" data-gi="${i++}">
         <span class="t">${esc(e.title)}</span><span class="s">${esc(e.sub)}</span></button>`).join("")).join("")
-      : `<p class="empty">Aucun résultat pour « ${esc(gs.value.trim())} ».</p>`;
+      : `<p class="empty">${L("Aucun résultat pour","No result for")} « ${esc(gs.value.trim())} ».</p>`;
     gr.hidden = false;
   }
   function choose(i){ const e = RES[i]; if(!e) return; gr.hidden = true; gs.blur(); e.go(); }
@@ -686,7 +778,7 @@ Rends le fichier HTML complet.`;
 
   /* ---------- Copier ---------- */
   function copy(text, btn){
-    const done = () => { const o=btn.textContent; btn.textContent='Copié'; setTimeout(()=>btn.textContent=o,1200); };
+    const done = () => { const o=btn.textContent; btn.textContent=L('Copié','Copied'); setTimeout(()=>btn.textContent=o,1200); };
     try{ navigator.clipboard.writeText(text).then(done, ()=>fallback()); }catch(e){ fallback(); }
     function fallback(){
       const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select();
