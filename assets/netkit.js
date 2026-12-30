@@ -30,14 +30,23 @@
     b.textContent = L("EN","FR"); b.title = L("English version","Version française");
     b.addEventListener("click", e=>{ e.stopPropagation(); try{ localStorage.setItem("netkit-lang", L("en","fr")); }catch(x){}
       const u = new URL(location.href); u.searchParams.set("lang", L("en","fr")); location.href = u; });
-    barre.appendChild(b);
+    const fin = document.createElement("span"); fin.className = "appbar-end";
+    /* Thème clair ou sombre : celui du système tant qu'on n'a rien choisi. */
+    const t = document.createElement("button"); t.type = "button"; t.className = "back theme";
+    let choix = null; try{ choix = localStorage.getItem("netkit-theme"); }catch(x){}
+    if(choix) document.documentElement.dataset.theme = choix;
+    const estSombre = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
+    const libelle = () => { const s = estSombre(), texte = s ? L("Thème clair","Light theme") : L("Thème sombre","Dark theme");
+      t.innerHTML = `<span class="long">${texte}</span><span class="court" aria-hidden="true">${s?"☀":"☾"}</span>`; t.setAttribute("aria-label", texte); };
+    t.addEventListener("click", ()=>{ const v = estSombre() ? "light" : "dark"; document.documentElement.dataset.theme = v;
+      try{ localStorage.setItem("netkit-theme", v); }catch(x){} libelle(); });
+    libelle();
+    fin.append(t, b); barre.appendChild(fin);
     if(!EN) return;
     const txt = (s, v) => { const e = document.querySelector(s); if(e) e.innerHTML = v; };
     txt("#backBtn", "← Back");
-    txt(".tagline", "The SIO lab network and system toolkit");
-    txt(".home-head .lede", "All the lab's tools and cheat sheets in one place: addressing, firewall, Proxmox, Linux, PowerShell and Cisco commands. Pick a section, or type a word, a command or an error in the search box (<kbd>/</kbd> key). Each tool links to the ones it needs.");
-    txt(".home-bottom .eyebrow", "Going further"); txt(".home-bottom h2", "Prompt templates");
-    txt(".home-bottom .panel-head p", "Have another AI add a tool to NetKit SIO, or build your own toolbox.");
+    txt("#heroTitre", "The whole network lab,<br>in one place.");
+    ["Subnet calculator","Linux commands","Build a firewall","Add a PBS"].forEach((v,i)=>txt(`#quick a:nth-child(${i+1})`, v));
     txt("body > footer", "NetKit SIO · the lab's network and system toolkit · vibe coded with Claude Code · MIT licence. Calculations run in your browser: no data is sent.");
     const s = document.querySelector("#gsearch"); if(s) s.placeholder = "Search…  ( / )";
   })();
@@ -93,16 +102,29 @@
   const chemin = p => FICHES.has(p) ? "fiche.html?p=" + p.split("/").map(encodeURIComponent).join("/") : "rubriques/" + p + ".html";
   const toolHref = p => ROOT + chemin(p);
   function renderHome(){
-    const tile = c => `
-      <a class="tile cat${c.bottom?" alt":""}${c.review?" review":""}" href="#${c.id}" style="--cc:var(--c-${c.color||'bleu'})">
-        ${c.review?`<span class="revtag">${esc(c.review)}</span>`:""}
-        <span class="mark">${esc(c.mark)}</span>
+    const carte = c => { const reste = c.items.length - 3;
+      return `
+      <a class="hcard" href="#${c.id}" data-color="${esc(c.color||"bleu")}" style="--cc:var(--c-${c.color||'bleu'})">
+        <span class="hcard-top"><span class="badge-r" aria-hidden="true">${esc(c.mark)}</span>
+          <span class="nb">${c.review?`<span class="avoir">${esc(c.review)}</span><br>`:""}${plural(c.items.length)}</span></span>
         <h2>${esc(c.label)}</h2>
-        <p>${esc(c.desc)}</p>
-        <span class="meta"><span class="cord"><i></i>${L("câble "+esc(c.color||"bleu"), "cable")} · ${plural(c.items.length)}</span><span>${L("Entrer","Open")} →</span></span>
-      </a>`;
-    $("#homeTiles").innerHTML = MENU.filter(c=>!c.bottom).map(tile).join("");
-    $("#homeBottom").innerHTML = MENU.filter(c=>c.bottom).map(tile).join("");
+        <ul>${c.items.slice(0,3).map(i=>`<li>${esc((i.sub && c.items.filter(x=>x.label===i.label).length>1 ? i.sub+L(" : ",": ") : "") + i.label)}</li>`).join("")}${reste>0?`<li class="plus">+ ${reste} ${L(reste>1?"autres":"autre","more")}</li>`:""}</ul>
+      </a>`; };
+    $("#homeTiles").innerHTML = MENU.filter(c=>!c.bottom).map(carte).join("");
+    /* La rubrique des prompts n'a pas de carte : un lien en haut de l'accueil. */
+    const bas = MENU.find(c=>c.bottom), fin = document.querySelector(".appbar-end");
+    if(bas && fin && !fin.querySelector(".navlink")){ const a = document.createElement("a"); a.className = "navlink"; a.href = "#"+bas.id;
+      a.textContent = L("Prompts pour ajouter un outil","Prompts to add a tool"); fin.prepend(a); }
+  }
+  /* Sur l'accueil, la recherche est au centre de la page ; ailleurs, dans la barre du haut. */
+  function placerRecherche(accueil){
+    const s = document.querySelector(".gsearch"), hero = document.querySelector("#heroRecherche"), fin = document.querySelector(".appbar-end");
+    document.body.classList.toggle("accueil", accueil);
+    if(!s || !hero || !fin) return;
+    if(accueil) hero.appendChild(s); else fin.before(s);
+    const champ = s.querySelector("input");
+    champ.placeholder = matchMedia("(max-width:560px)").matches ? L("Rechercher…","Search…")
+      : accueil ? L("Rechercher un outil, une commande ou une erreur…","Search a tool, a command or an error…") : L("Rechercher…  ( / )","Search…  ( / )");
   }
   function renderCat(c){
     $("#catEyebrow").textContent = L("Rubrique","Section")+" · "+plural(c.items.length);
@@ -155,6 +177,7 @@
     const view = cat ? "__cat" : "accueil";
     if(cat) renderCat(cat);
     document.querySelectorAll(".view").forEach(v=>v.hidden = v.dataset.view!==view);
+    placerRecherche(view === "accueil");
     document.documentElement.style.setProperty("--cc", cat ? `var(--c-${cat.color||"bleu"})` : "var(--accent)");
     back.hidden = !cat; back.setAttribute("href", "#accueil");
     if(cat) cr = `<span class="sl">/</span><span class="cur">${esc(cat.label)}</span>`;

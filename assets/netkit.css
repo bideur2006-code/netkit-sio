@@ -1,4 +1,5 @@
 /* NetKit SIO : feuille de style commune à toutes les pages. */
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap");
 *{box-sizing:border-box}
 html{color-scheme:light}
 body{margin:0}
@@ -7,20 +8,20 @@ img{max-width:100%}
 /* NetKit SIO : le kit du labo réseau. Métal froid de baie, un câble bleu pour l'accent,
    et une couleur de cordon par rubrique (comme le code couleur des câbles dans une salle serveur). */
 :root{
-  --bg:#eef1f4; --surface:#ffffff; --sunk:#e3e8ed; --ink:#121a21; --muted:#57636f; --line:#d2d9e0;
+  --bg:#f3f5f8; --surface:#ffffff; --sunk:#e9edf2; --ink:#141b22; --muted:#566370; --line:#dfe4ea;
   --accent:#1f5fbf; --accent-ink:#ffffff; --accent-soft:#dfe9f8;
   --ins:#9a5600; --ins-bg:#fbeed6; --flip:#6a3fc7; --flip-bg:#ece4fb;
   --ok:#1d7a3c; --ok-bg:#dcf2e3; --warn:#b14d06; --warn-bg:#fdead6;
   --c-bleu:#1f5fbf; --c-violet:#6a3fc7; --c-rouge:#c4302f; --c-sarcelle:#0f7f7b;
   --c-gris:#5f6b77; --c-rose:#b8357f; --c-vert:#25803f; --c-jaune:#a07800;
-  --f-display:"Archivo","Arial Narrow",system-ui,sans-serif;
-  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-display:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
-  --r:10px;
+  --r:14px;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   color-scheme:dark;
-  --bg:#0e1318; --surface:#151c23; --sunk:#1c252e; --ink:#e3e9ef; --muted:#94a2af; --line:#28323c;
+  --bg:#0f1419; --surface:#1a222b; --sunk:#222c37; --ink:#e6ebf0; --muted:#9fadba; --line:#2b3642;
   --accent:#6ea4f5; --accent-ink:#081527; --accent-soft:#15253c;
   --ins:#f0b04d; --ins-bg:#3a2a10; --flip:#b9a2ff; --flip-bg:#2a2246;
   --ok:#5fd08a; --ok-bg:#123321; --warn:#f2a05a; --warn-bg:#3a2412;
@@ -29,7 +30,7 @@ img{max-width:100%}
 }}
 :root[data-theme="dark"]{
   color-scheme:dark;
-  --bg:#0e1318; --surface:#151c23; --sunk:#1c252e; --ink:#e3e9ef; --muted:#94a2af; --line:#28323c;
+  --bg:#0f1419; --surface:#1a222b; --sunk:#222c37; --ink:#e6ebf0; --muted:#9fadba; --line:#2b3642;
   --accent:#6ea4f5; --accent-ink:#081527; --accent-soft:#15253c;
   --ins:#f0b04d; --ins-bg:#3a2a10; --flip:#b9a2ff; --flip-bg:#2a2246;
   --ok:#5fd08a; --ok-bg:#123321; --warn:#f2a05a; --warn-bg:#3a2412;
@@ -43,7 +44,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:1
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 .wrap{max-width:1120px;margin:0 auto;padding-block:32px 64px}
 .view{display:flex;flex-direction:column;gap:40px}
-h1,h2,h3{font-family:var(--f-display);font-stretch:88%;letter-spacing:-.01em;text-wrap:balance;margin:0;line-height:1.15}
+h1,h2,h3{font-family:var(--f-display);letter-spacing:-.015em;text-wrap:balance;margin:0;line-height:1.15}
 h1{font-size:clamp(1.9rem,4.2vw,2.7rem);font-weight:800}
 h2{font-size:1.35rem;font-weight:700}
 h3{font-size:1.05rem;font-weight:700}
@@ -347,3 +348,47 @@ footer{font-size:.8rem;color:var(--muted);max-width:1120px;margin:0 auto;padding
 .md-plier{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:12px 16px}
 .md-plier summary{cursor:pointer;font-weight:600}
 .md-plier[open] summary{margin-bottom:12px}
+
+/* Barre du haut : liens et boutons de droite */
+.appbar-end{display:flex;align-items:center;gap:10px;margin-left:auto;flex-shrink:0}
+.gsearch ~ .appbar-end{margin-left:0}
+.appbar-end .navlink{font-size:.88rem;font-weight:700;color:var(--accent);text-decoration:none}
+.appbar-end button.back{cursor:pointer;font-family:var(--f-body)}
+.theme .court{display:none}
+body.accueil .appbar{border-bottom-color:transparent}
+
+/* Accueil : grand titre, recherche au centre, rubriques en cartes */
+body.accueil .wrap{max-width:1200px}
+body.accueil .appbar-in{max-width:1200px}
+.hero{display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center;padding-top:16px}
+.hero h1{font-size:clamp(2rem,5.4vw,3.25rem);line-height:1.1}
+#heroRecherche{width:min(720px,100%)}
+.hero .gsearch{width:100%;flex:none;margin:0;text-align:left}
+.hero .gsearch input{height:64px;padding:0 24px 0 52px;font-size:1.1rem;border:2px solid var(--accent)}
+.hero .gsearch .ic{left:22px;font-size:1.3rem}
+.hero .gres{left:0;right:0;width:auto}
+.quick{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.quick a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;background:var(--surface);border:1px solid var(--line);color:var(--ink);font-size:.9rem;font-weight:700;text-decoration:none}
+.quick a:hover{border-color:var(--accent);color:var(--accent)}
+.homegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.hcard{display:flex;flex-direction:column;gap:14px;padding:22px;border-radius:20px;background:var(--surface);border:1px solid var(--line);color:var(--ink);text-decoration:none}
+.hcard:hover{border-color:var(--cc,var(--accent))}
+.hcard-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hcard .badge-r{display:flex;align-items:center;justify-content:center;min-width:56px;height:56px;padding:0 8px;border-radius:14px;background:var(--bc,#1f5fbf);color:#fff;font:600 18px var(--f-mono)}
+.hcard .nb{font-size:.82rem;color:var(--muted);text-align:right}
+.hcard .avoir{display:inline-block;margin-bottom:4px;padding:2px 9px;border-radius:999px;background:var(--warn-bg);color:var(--warn);font-weight:700;font-size:.72rem}
+.hcard h2{font-size:1.4rem;font-weight:800}
+.hcard ul{margin:0;padding:0;list-style:none;font-size:.9rem;line-height:1.4}
+.hcard li{padding:3px 0}
+.hcard li.plus{color:var(--muted)}
+.hcard[data-color="violet"]{--bc:#6a3fc7}.hcard[data-color="rouge"]{--bc:#b92c2b}.hcard[data-color="sarcelle"]{--bc:#0c6f6b}
+.hcard[data-color="gris"]{--bc:#4c5763}.hcard[data-color="rose"]{--bc:#a52e71}.hcard[data-color="vert"]{--bc:#1f6e35}.hcard[data-color="jaune"]{--bc:#7d5d00}
+@media (max-width:560px){
+  body.accueil .appbar-in .brand{display:flex}
+  .theme .long{display:none}.theme .court{display:inline}
+  .appbar-end .navlink{display:none}
+  .appbar-end{gap:6px}
+  .appbar-in{gap:8px}
+  .appbar .gsearch{flex:1 1 60px;min-width:0}
+  .hero .gsearch input{height:52px;font-size:1rem}
+}

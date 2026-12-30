@@ -24,24 +24,18 @@
 <main class="wrap">
 
 <section class="view" data-view="accueil">
-  <header class="home-head">
-    <div class="lockup"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:var(--accent)"/><path d="M9.5 22.5V9.5L22.5 22.5V9.5" fill="none" style="stroke:var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><g style="fill:var(--accent-ink)"><circle cx="9.5" cy="22.5" r="3.1"/><circle cx="9.5" cy="9.5" r="3.1"/><circle cx="22.5" cy="22.5" r="3.1"/><circle cx="22.5" cy="9.5" r="3.1"/></g><g style="fill:var(--accent)"><circle cx="9.5" cy="22.5" r="1.2"/><circle cx="9.5" cy="9.5" r="1.2"/><circle cx="22.5" cy="22.5" r="1.2"/><circle cx="22.5" cy="9.5" r="1.2"/></g></svg><div>
-      <h1>NetKit <span class="sio">SIO</span></h1>
-      <p class="tagline">Le kit réseau et système du labo SIO</p>
-    </div></div>
-    <p class="lede">Tous les outils et aide-mémoire du labo au même endroit : adressage, pare-feu, Proxmox, commandes Linux, PowerShell et Cisco. Choisis une rubrique, ou tape un mot, une commande ou une erreur dans la recherche (touche <kbd>/</kbd>). Chaque outil renvoie vers ceux dont il a besoin.</p>
-  </header>
-
-  <div class="tiles" id="homeTiles"></div>
-
-  <div class="home-bottom">
-    <div class="panel-head">
-      <span class="eyebrow">Pour aller plus loin</span>
-      <h2>Prompt templates</h2>
-      <p>Pour faire ajouter un outil à NetKit SIO par une autre IA, ou pour fabriquer ta propre boîte à outils.</p>
-    </div>
-    <div class="tiles" id="homeBottom"></div>
+  <div class="hero">
+    <h1 id="heroTitre">Tout le labo réseau,<br>au même endroit.</h1>
+    <div id="heroRecherche"></div>
+    <nav class="quick" id="quick" aria-label="Accès rapides">
+      <a href="rubriques/ipv4/sous-reseau.html">Calculer un sous-réseau</a>
+      <a href="rubriques/glossaire/linux-essentiels.html">Commandes Linux</a>
+      <a href="rubriques/filtrage/generateur.html">Générer un pare-feu</a>
+      <a href="rubriques/proxmox/pve-stockage-pbs.html">Ajouter un PBS</a>
+    </nav>
   </div>
+
+  <div class="homegrid" id="homeTiles"></div>
 
 </section>
 
