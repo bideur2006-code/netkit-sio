@@ -1,6 +1,9 @@
-# Ajouter sa fiche, sans savoir coder
+# Ajouter une fiche Markdown, sans savoir coder
 
 Une fiche est un simple fichier texte qui finit par `.md`. Il apparaît tout seul dans le menu et dans la recherche.
+
+> [!NOTE]
+> NetKit SIO accepte **deux formats** : les fiches Markdown (`.md`, ce guide) et les pages HTML (`.html`). On peut mélanger les deux dans une même rubrique. Pour un outil avec des champs à remplir ou un calcul, il faut une page HTML : [Ajouter une page HTML](AJOUTER-UNE-PAGE-HTML.md).
 
 ## En 4 étapes
 
@@ -74,7 +77,9 @@ Il s'affiche sur fond blanc (lisible aussi en thème sombre) et s'ouvre en grand
 
 ## Ranger ailleurs que dans « Fiches & astuces »
 
-Le même fichier `.md` marche dans n'importe quel dossier de `rubriques/` (`proxmox/`, `vpn/`…).
+Le même fichier `.md` marche dans n'importe quel dossier de `rubriques/` (`proxmox/`, `vpn/`…), à côté des pages HTML.
+
+Attention aux images : `images/…` désigne le dossier `images/` **de la même rubrique**. Pour une fiche dans `rubriques/proxmox/`, mets l'image dans `rubriques/proxmox/images/`, ou écris `../fiches/images/nom-du-fichier.png` si elle est restée dans `fiches/`.
 
 ## Voir sa fiche avant de l'envoyer
 

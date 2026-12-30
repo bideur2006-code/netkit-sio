@@ -75,8 +75,23 @@ flowchart LR
     A["index.html"] -->|lit la liste de| B["rubriques/"]
     B --> C["ipv4/ · ipv6/ · proxmox/ …"]
     C -->|_rubrique.json| D["une tuile de rubrique"]
-    C -->|"page.html + netkit-meta"| E["une tuile d'outil<br>+ entrées de recherche"]
+    C -->|"page.html + netkit-meta"| E["une tuile<br>+ entrées de recherche"]
+    C -->|"fiche.md"| F["markdown.js<br>convertit en HTML dans le navigateur"]
+    F --> E
 ```
+
+### Deux formats : HTML et Markdown
+
+Une page peut être écrite **en HTML ou en Markdown**, et une même rubrique peut mélanger les deux. C'est voulu : les outils (calculateurs, générateurs) ont besoin de HTML, une fiche de cours n'a besoin que de texte.
+
+| | Page HTML | Fiche Markdown |
+|---|---|---|
+| Fichier | `rubriques/<rubrique>/nom.html` | `rubriques/<rubrique>/nom.md` |
+| Affichée par | elle-même | `fiche.html?p=<rubrique>/nom` |
+| Titre, tags, ordre… | bloc `netkit-meta` | lignes entre `---` en haut du fichier (facultatif) |
+| Guide | [Ajouter une page HTML](AJOUTER-UNE-PAGE-HTML.md) | [Ajouter une fiche Markdown](AJOUTER-UNE-FICHE.md) |
+
+Le fichier `.md` n'est jamais transformé en fichier `.html` : la conversion se fait à l'affichage. Menu, recherche et tags marchent pareil pour les deux. Seule règle : pas de `nom.html` et de `nom.md` avec le même nom dans une même rubrique.
 
 Résultat : on ajoute une page, on fait `git pull` sur le serveur, elle apparaît. Dans le menu comme dans la recherche, sans redémarrer.
 
@@ -85,15 +100,20 @@ netkit-sio/
 ├── serveur.js                 serveur Node.js (npm start), sans dépendance
 ├── package.json
 ├── index.html                 accueil, écrans de rubrique, recherche
+├── fiche.html                 affiche les fiches Markdown
 ├── assets/
 │   ├── netkit.css             charte graphique
 │   ├── netkit.js              code commun : barre, recherche, découverte, outils
+│   ├── markdown.js            convertit les fiches .md en HTML
 │   ├── glossaire-data.js      commandes Linux, PowerShell et Cisco
 │   └── img/                   captures (fictives ou floutées)
 └── rubriques/
     ├── ipv4/
     │   ├── _rubrique.json     nom, couleur, description, ordre
-    │   └── sous-reseau.html   une page par notion
+    │   └── sous-reseau.html   une page HTML par notion
+    ├── fiches/
+    │   ├── _modele.md         modèle à copier
+    │   └── trucs-qu-on-oublie.md   une fiche Markdown
     └── ipv6/  filtrage/  dashboard/  glossaire/  vpn/  services/  proxmox/  prompts/
 ```
 
@@ -194,38 +214,10 @@ Le bouton **EN / FR** en haut de chaque page change la langue (ou `?lang=en` dan
 
 ## Contribuer
 
-**Tu ne sais pas coder ?** Écris ta fiche en Markdown : [Ajouter sa fiche](AJOUTER-UNE-FICHE.md), avec un [modèle à copier](rubriques/fiches/_modele.md).
+Deux guides, selon ce que tu veux ajouter :
 
-<details>
-<summary><strong>Ajouter une page</strong></summary>
-
-1. Copier une page de la même rubrique sous le nom de la notion : minuscules, tirets, sans accent (`rubriques/proxmox/haute-disponibilite.html`).
-2. Modifier son bloc `netkit-meta` :
-
-```json
-{
- "label": "Haute disponibilité",
- "glyph": "HA",
- "desc": "Ce que la tuile affiche sous le titre.",
- "sample": "un exemple d'une ligne",
- "sub": "Proxmox VE",
- "ordre": 40,
- "see": [["proxmox/pbs-taches", "Pourquoi ce lien est utile."]]
-}
-```
-
-| Champ | Rôle |
-|---|---|
-| `label` | titre de la page et de sa tuile |
-| `glyph` | 2 à 5 caractères affichés en grand sur la tuile |
-| `desc`, `sample` | description et exemple d'une ligne |
-| `sub` | sous-catégorie (facultatif) |
-| `ordre` | position dans la rubrique (10, 20, 30…) |
-| `see` | bloc *Voir aussi* : `[["rubrique/page", "pourquoi"]]` |
-
-3. Remplacer le contenu de `<section class="view">` et garder `data-page="rubrique/nom-du-fichier"` sur `<body>`.
-4. `git push`. C'est tout.
-</details>
+- **[Ajouter une fiche Markdown](AJOUTER-UNE-FICHE.md)** : un cours, une procédure, des commandes. Pas besoin de savoir coder, il y a un [modèle à copier](rubriques/fiches/_modele.md).
+- **[Ajouter une page HTML](AJOUTER-UNE-PAGE-HTML.md)** : un outil avec des champs à remplir ou un calcul.
 
 <details>
 <summary><strong>Ajouter une rubrique</strong></summary>
