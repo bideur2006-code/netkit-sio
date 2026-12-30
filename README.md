@@ -184,9 +184,9 @@ server {
 ```
 </details>
 
-## Catégories et tags
+## Tags
 
-L'accueil range les rubriques par catégorie : champ `famille` de `_rubrique.json` (`reseau`, `securite`, `serveurs`, `memo`). Chaque page a des tags (`"tags": [...]` dans `netkit-meta`, ligne `tags: a, b` en tête d'une fiche Markdown) : ils s'affichent sur la page et se cherchent avec `#tag`.
+Chaque page a des tags (`"tags": [...]` dans `netkit-meta`, ligne `tags: a, b` en tête d'une fiche Markdown) : ils s'affichent sur la page et se cherchent avec `#tag`.
 
 ## Français et anglais
 

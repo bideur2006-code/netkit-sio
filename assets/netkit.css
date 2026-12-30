@@ -507,14 +507,7 @@ h2[id]{scroll-margin-top:90px}
 @media (max-width:880px){.check{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:700px){.modes.gltable td{padding:0;border:0}}
 
-/* ====== Catégories, tags, recherche, animations ====== */
-#homeTiles{display:flex;flex-direction:column;gap:28px}
-#homeTiles.homegrid{display:flex}
-.famille{display:flex;flex-direction:column;gap:12px}
-.famille > h2{display:flex;align-items:center;gap:14px;font-size:1.05rem}
-.famille > h2::after{content:"";flex:1;height:1px;background:var(--line)}
-.famille .homegrid{grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr))}
-
+/* ====== Tags, recherche, animations ====== */
 .tags{display:flex;flex-wrap:wrap;gap:6px}
 .tags .tag,.gtags .tag{margin:0;vertical-align:baseline;display:inline-flex;align-items:center;gap:6px;font:600 .75rem var(--f-mono);padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--muted);cursor:pointer;line-height:1.5}
 .tags .tag:hover,.gtags .tag:hover{border-color:var(--accent);color:var(--accent)}

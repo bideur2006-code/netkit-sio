@@ -111,14 +111,7 @@
         <h2>${esc(c.label)}</h2>
         <ul>${c.items.slice(0,3).map(i=>`<li>${esc((i.sub && c.items.filter(x=>x.label===i.label).length>1 ? i.sub+L(" : ",": ") : "") + i.label)}</li>`).join("")}${reste>0?`<li class="plus">+ ${reste} ${L(reste>1?"autres":"autre","more")}</li>`:""}</ul>
       </a>`; };
-    const familles = [["reseau",L("Réseau","Network")],["securite",L("Sécurité","Security")],["serveurs",L("Serveurs et services","Servers and services")],
-      ["memo",L("Commandes et fiches","Commands and notes")],["",L("Autres","Other")]];
-    const connue = c => familles.some(f=>f[0] && f[0]===c.famille);
-    let n = 0;
-    $("#homeTiles").innerHTML = familles.map(([id,nom])=>{
-      const liste = MENU.filter(c=>!c.bottom && (id ? c.famille===id : !connue(c)));
-      return liste.length ? `<section class="famille"><h2>${nom}</h2><div class="homegrid">${liste.map(c=>carte(c, n++)).join("")}</div></section>` : "";
-    }).join("");
+    $("#homeTiles").innerHTML = MENU.filter(c=>!c.bottom).map(carte).join("");
     /* La rubrique des prompts n'a pas de carte : un lien en haut de l'accueil. */
     const bas = MENU.find(c=>c.bottom), fin = document.querySelector(".appbar-end");
     if(bas && fin && !fin.querySelector(".navlink")){ const a = document.createElement("a"); a.className = "navlink"; a.href = "#"+bas.id;
@@ -627,7 +620,7 @@ Rubriques déjà présentes :
 - ${list}
 
 Comment le projet est construit (à respecter) :
-1. Un dossier par rubrique dans rubriques/ (ex. rubriques/ipv4/) avec un fichier _rubrique.json : {"id", "label", "mark", "color", "desc", "ordre"}, plus "famille" (reseau, securite, serveurs ou memo : la catégorie sur l'accueil), "review" ou "bottom" facultatifs. color est le nom d'un câble : bleu, violet, rouge, sarcelle, gris, rose, vert, jaune. Une nouvelle rubrique prend un ordre plus petit que celui de "prompts", qui reste en bas de l'accueil.
+1. Un dossier par rubrique dans rubriques/ (ex. rubriques/ipv4/) avec un fichier _rubrique.json : {"id", "label", "mark", "color", "desc", "ordre"}, plus "review" ou "bottom" facultatifs. color est le nom d'un câble : bleu, violet, rouge, sarcelle, gris, rose, vert, jaune. Une nouvelle rubrique prend un ordre plus petit que celui de "prompts", qui reste en bas de l'accueil.
 2. Une page HTML par notion, dans le dossier de sa rubrique, nommée d'après la notion en minuscules avec des tirets (ex. rubriques/ipv4/sous-reseau.html). Copie la structure d'une page existante : <body data-root="../../" data-page="rubrique/nom-du-fichier">, la barre du haut, <main class="wrap"> avec une seule <section class="view">, le pied de page et les 2 scripts en bas (glossaire-data.js, netkit.js).
 3. Les infos de la page sont dans <script type="application/json" id="netkit-meta"> : {"label", "glyph", "desc", "sample", "sub", "ordre", "see", "tags"}. glyph est un texte très court (2 à 5 caractères) affiché en grand sur la tuile, sample un exemple d'une ligne, sub la sous-catégorie (facultative), see la liste [["rubrique/page", "pourquoi"]] du bloc « Voir aussi ». Mets dans see les outils dont celui-ci a besoin, et ajoute le nouvel outil dans le see des pages existantes qui en ont besoin.
 4. La section commence par un <header> avec span.eyebrow, h1 et p.lede. Réutilise les composants existants plutôt que d'en créer : .tools (deux colonnes), .panel, .panel-head, .field avec label et input[type=text] ou textarea, .chips/.chip (exemples cliquables), .result, dl.kv, .steps/.step, .badge, .verdict, .callout, .note, .tablewrap avec table.modes, .tabs/.tab/.tabpanel, et .code > button.copy + pre (le bouton Copier fonctionne seul).

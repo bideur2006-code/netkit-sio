@@ -3,7 +3,6 @@
   "mark": "md",
   "color": "vert",
   "desc": "Les petits détails qu'on oublie, et les fiches perso de chacun, écrites en Markdown.",
-  "famille": "memo",
   "ordre": 88,
   "en": {"label": "Notes & tips", "desc": "The little details you forget, and everyone's own notes, written in Markdown."}
 }
