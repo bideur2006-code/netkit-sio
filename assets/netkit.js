@@ -133,13 +133,13 @@
     const rv = $("#catReview");
     rv.hidden = !c.review;
     if(c.review) rv.textContent = c.review + L(" : le contenu de cette rubrique doit encore être vérifié avant de s'y fier.", ": check this section's content before relying on it.");
+    const genre = {outil:L("Outil","Tool"), cours:L("Cours","Lesson"), commandes:L("Commandes","Commands"), fiche:L("Fiche","Note")};
     const card = i=>`
       <a class="tile tool" href="${toolHref(i.page)}" style="--cc:var(--c-${c.color||'bleu'})">
-        <span class="mark">${esc(i.glyph)}</span>
+        <span class="genre">${genre[i.type]||""}</span>
         <h2>${esc(i.label)}</h2>
         <p>${esc(i.desc)}</p>
         ${i.sample?`<span class="sample">${esc(i.sample)}</span>`:""}
-        <span class="meta"><span></span><span>${L("Ouvrir","Open")} →</span></span>
       </a>`;
     const groups = [];
     c.items.forEach(i=>{ const k = i.sub||""; let g = groups.find(x=>x.k===k); if(!g){ g={k, items:[]}; groups.push(g); } g.items.push(i); });
@@ -149,6 +149,54 @@
         <div class="tiles">${g.items.map(card).join("")}</div>
       </div>`).join("");
   }
+  /* ---------- Habillage commun : pastille de la rubrique, autres rubriques, sommaire des cours ---------- */
+  const pastille = (c, cl) => `<span class="pastille ${cl||""}" data-color="${esc(c.color||"bleu")}" aria-hidden="true">${esc(c.mark)}</span>`;
+  function habiller(entete, c){
+    if(!entete) return;
+    entete.querySelectorAll(":scope > .pastille").forEach(x=>x.remove());
+    entete.classList.add("avec-pastille"); entete.insertAdjacentHTML("afterbegin", pastille(c,"grande"));
+  }
+  function autresRubriques(c){
+    let n = document.querySelector("#autres");
+    if(!n){ n = document.createElement("nav"); n.id = "autres"; n.className = "autres"; $("#catTiles").after(n); }
+    n.innerHTML = `<h2>${L("Autres rubriques","Other sections")}</h2><div>` + MENU.filter(x=>x!==c && !x.bottom)
+      .map(x=>`<a href="#${x.id}">${pastille(x,"petite")}${esc(x.label)}</a>`).join("") + `</div>`;
+  }
+  function mettreEnPage(){
+    if(!PAGE) return;
+    const r = findTool(PAGE); if(!r) return;
+    const vue = document.querySelector("main .view"); if(!vue) return;
+    habiller(vue.querySelector(":scope > header"), r.c);
+    /* Calculateur : la saisie, puis les résultats, puis le binaire. */
+    const bin = document.querySelector("#v4Bin");
+    if(bin){ const p = document.createElement("div"); p.className = "panel binaire"; p.innerHTML = `<h2>${L("En binaire","In binary")}</h2>`; p.appendChild(bin); vue.querySelector(".tools").after(p); }
+    /* Fiche à cartes : un champ pour filtrer. */
+    const cartes = [...vue.querySelectorAll(".md-carte")];
+    if(cartes.length){
+      const f = document.createElement("input"); f.type = "search"; f.className = "filtre-cartes";
+      f.placeholder = L("port, disque, dns, sauvegarder…","port, disk, dns, backup…"); f.setAttribute("aria-label", L("Chercher une astuce","Search a tip"));
+      const rien = document.createElement("p"); rien.className = "note"; rien.hidden = true; rien.textContent = L("Rien trouvé. Essaie un autre mot.","Nothing found. Try another word.");
+      vue.querySelector(".md").prepend(f, rien);
+      f.addEventListener("input", ()=>{ const q = norm(f.value).trim(); let k = 0;
+        cartes.forEach(x=>{ x.hidden = !!q && !norm(x.textContent).includes(q); if(!x.hidden) k++; }); rien.hidden = !!k;
+        /* un titre dont toutes les cartes sont cachées disparaît avec elles */
+        vue.querySelectorAll(".md-cartes").forEach(g=>{ const vide = !g.querySelector(".md-carte:not([hidden])"), h = g.previousElementSibling; g.hidden = vide; if(h && /^H[23]$/.test(h.tagName)) h.hidden = vide; }); });
+      return;
+    }
+    /* Cours et fiches : sommaire à gauche, « Voir aussi » à droite. */
+    if(r.i.type !== "cours" && r.i.type !== "fiche") return;
+    const titres = [...vue.querySelectorAll("h2")].filter(h=>!h.closest(".seealso, .tools, .md-encadre, figure"));
+    if(titres.length < 2) return;
+    const grille = document.createElement("div"); grille.className = "lecture " + r.i.type;
+    const corps = document.createElement("div"); corps.className = "corps";
+    [...vue.children].filter(e=>e.tagName!=="HEADER" && !e.classList.contains("seealso")).forEach(e=>corps.appendChild(e));
+    const som = document.createElement("nav"); som.className = "sommaire"; som.setAttribute("aria-label", L("Sommaire","Contents"));
+    som.innerHTML = `<strong>${L("Sur cette page","On this page")}</strong>`;
+    titres.forEach((h,n)=>{ if(!h.id) h.id = "s-"+n; const a = document.createElement("a"); a.href = "#"+h.id; a.textContent = h.textContent; som.appendChild(a); });
+    grille.append(som, corps);
+    const aussi = vue.querySelector(":scope > .seealso"); if(aussi) grille.appendChild(aussi);
+    vue.appendChild(grille);
+  }
   function flashEl(el){
     const tp = el.closest(".tabpanel[hidden]");
     if(tp){ const b = document.querySelector(`.tab[aria-controls="${tp.id}"]`); if(b) b.click(); }
@@ -156,12 +204,13 @@
   }
   function route(){
     const back = $("#backBtn"); let cr = "";
+    const debut = `<a href="${ROOT}index.html#">${L("Accueil","Home")}</a>`;
     if(PAGE){
       const r = findTool(PAGE);
       if(r){
         document.documentElement.style.setProperty("--cc", `var(--c-${r.c.color||"bleu"})`);
         back.hidden = false; back.setAttribute("href", ROOT+"index.html#"+r.c.id);
-        cr = `<span class="sl">/</span><a href="${ROOT}index.html#${r.c.id}">${esc(r.c.label)}</a>`
+        cr = debut + `<span class="sl">/</span><a href="${ROOT}index.html#${r.c.id}">${esc(r.c.label)}</a>`
            + (r.i.sub ? `<span class="sl">/</span><span>${esc(r.i.sub)}</span>` : "")
            + `<span class="sl">/</span><span class="cur">${esc(r.i.label)}</span>`;
       }
@@ -175,12 +224,12 @@
     const h = (location.hash||"").replace(/^#/,"");
     const cat = MENU.find(c=>c.id===h) || null;
     const view = cat ? "__cat" : "accueil";
-    if(cat) renderCat(cat);
+    if(cat){ renderCat(cat); habiller(document.querySelector("#catTitle").closest("header"), cat); autresRubriques(cat); }
     document.querySelectorAll(".view").forEach(v=>v.hidden = v.dataset.view!==view);
     placerRecherche(view === "accueil");
     document.documentElement.style.setProperty("--cc", cat ? `var(--c-${cat.color||"bleu"})` : "var(--accent)");
     back.hidden = !cat; back.setAttribute("href", "#accueil");
-    if(cat) cr = `<span class="sl">/</span><span class="cur">${esc(cat.label)}</span>`;
+    if(cat) cr = debut.replace(ROOT+"index.html#","#") + `<span class="sl">/</span><span class="cur">${esc(cat.label)}</span>`;
     $("#crumbs").innerHTML = cr;
     window.scrollTo(0,0);
   }
@@ -626,19 +675,25 @@ Rends le fichier HTML complet.`;
     box.dataset.done = "1";
     const g = GL[key], cats = [...new Set(g.rows.map(r=>r[0]))];
     const ess = g.rows[0].length === (g.cisco ? 5 : 4);
+    const [os, niveau] = key.split("-");
+    const lien = (o, n, texte) => `<a href="${o}-${n}.html"${o===os && n===niveau ? ' aria-current="page"' : ''}>${texte}</a>`;
     box.innerHTML = `
+      <nav class="glnav" aria-label="${L("Autres glossaires","Other glossaries")}">
+        <span>${lien("linux",niveau,"Linux")}${lien("powershell",niveau,"PowerShell")}${lien("cisco",niveau,"Cisco IOS")}</span>
+        <span>${lien(os,"essentiels",L("À retenir","Must know"))}${lien(os,"utiles",L("Utiles","Useful"))}</span>
+      </nav>
       <div class="glbar">
         <input type="text" id="gl-${key}-q" aria-label="Filtrer les commandes" placeholder="Filtrer (ex. route, vlan, dns)" autocomplete="off" spellcheck="false">
         <div class="chips">${["Toutes",...cats].map((c,i)=>`<button class="chip glchip${i?'':' on'}" data-glcat="${esc(c)}">${esc(c)}</button>`).join("")}</div>
       </div>
       <div class="tablewrap"><table class="modes plain gltable">
-        <thead><tr><th>Catégorie</th>${g.cisco?'<th>Mode</th>':''}<th>Commande</th><th>Ce que ça fait</th></tr></thead>
+        <thead><tr><th>Catégorie</th>${g.cisco?'<th>Mode</th>':''}<th>Commande</th><th>Ce que ça fait</th><th></th></tr></thead>
         <tbody>${g.rows.map(r=>{
           const [cat, ...rest] = r; const mode = g.cisco ? rest.shift() : null; const [cmd, what, why] = rest;
           return `<tr data-cat="${esc(cat)}" data-s="${esc((cat+" "+(mode||"")+" "+cmd+" "+what+" "+(why||"")).toLowerCase())}">
             <td class="glcat">${esc(cat)}</td>${g.cisco?`<td><code class="glmode">${esc(mode)}</code></td>`:''}
-            <td class="glcmd"><code>${esc(cmd)}</code><button class="copy" data-copy="${esc(cmd)}">Copier</button></td>
-            <td>${esc(what)}${why?`<span class="glwhy">À retenir : ${esc(why)}</span>`:''}</td></tr>`;}).join("")}</tbody>
+            <td class="glcmd"><code>${esc(cmd)}</code></td>
+            <td>${esc(what)}${why?`<span class="glwhy">À retenir : ${esc(why)}</span>`:''}</td><td class="glcopie"><button class="copy" data-copy="${esc(cmd)}">Copier</button></td></tr>`;}).join("")}</tbody>
       </table></div>
       <p class="note gln"></p>`;
     const q = box.querySelector("input"), n = box.querySelector(".gln");
@@ -687,7 +742,8 @@ Rends le fichier HTML complet.`;
     doc.querySelectorAll("main h2, main h3, main .code-label").forEach(el=>{ k++;
       const tx = el.textContent.replace(/\s+/g," ").trim(); if(tx.length >= 3) titres.push([el.id || "h-"+k, tx]); });
     const main = doc.querySelector("main");
-    return {item:{page, ...meta}, titres, corps: main ? main.textContent.replace(/\s+/g," ") : ""};
+    const type = doc.querySelector("main .gl") ? "commandes" : doc.querySelector("main input, main textarea, main select") ? "outil" : "cours";
+    return {item:{page, type, ...meta}, titres, corps: main ? main.textContent.replace(/\s+/g," ") : ""};
   }
   function lireFiche(page, texte){
     const f = window.NetkitMD.lire(page, texte, LANG);
@@ -697,7 +753,7 @@ Rends le fichier HTML complet.`;
       const tx = el.textContent.replace(/\s+/g," ").trim(); if(tx.length >= 3) titres.push(["h-"+k, tx]); });
     FICHES.add(page);
     const corps = [...doc.querySelectorAll("p, li, pre, td, th, h2, h3, summary, strong")].map(e=>e.textContent).join(" ");
-    return {item:f.item, titres, corps: corps.replace(/\s+/g," ")};
+    return {item:{type:"fiche", ...f.item}, titres, corps: corps.replace(/\s+/g," ")};
   }
   async function chargerCatalogue(){
     if(!window.NetkitMD) await new Promise((ok, ko)=>{ const s = document.createElement("script"); s.src = ROOT + "assets/markdown.js"; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
@@ -726,16 +782,16 @@ Rends le fichier HTML complet.`;
     return rubs;
   }
   function indexer(rubs){
-    const add = (kind, title, sub, href, text) => IDX.push({kind, title, sub, text:norm(text),
+    const add = (kind, title, sub, href, text, c) => IDX.push({kind, title, sub, c, text:norm(text),
       go:()=>{ location.href = ROOT + href; if(PAGE && href.split("#")[0] === chemin(PAGE)) setTimeout(route, 30); }});
     rubs.forEach(r=>r._pages.forEach(p=>{
       const it = p.item, sub = r.label + (it.sub ? " › " + it.sub : "");
-      add("outil", it.label, sub, chemin(it.page), [it.label, it.desc, it.sample, sub, p.corps].join(" "));
-      p.titres.forEach(([id, tx])=>add("page", tx.length > 96 ? tx.slice(0,94)+"…" : tx, r.label + " › " + it.label, chemin(it.page) + "#" + id, tx));
+      add("outil", it.label, sub, chemin(it.page), [it.label, it.desc, it.sample, sub, p.corps].join(" "), r);
+      p.titres.forEach(([id, tx])=>add("page", tx.length > 96 ? tx.slice(0,94)+"…" : tx, r.label + " › " + it.label, chemin(it.page) + "#" + id, tx, r));
     }));
     Object.entries(GL).forEach(([k,g])=>g.rows.forEach(row=>{
       const cmd = g.cisco ? row[2] : row[1], what = g.cisco ? row[3] : row[2];
-      add("commande", cmd, (g.label||(g.cisco?"Cisco":"Linux"))+" · "+what, "rubriques/glossaire/"+k+".html#cmd="+encodeURIComponent(cmd), row.join(" "));
+      add("commande", cmd, (g.label||(g.cisco?"Cisco":"Linux"))+" · "+what, "rubriques/glossaire/"+k+".html#cmd="+encodeURIComponent(cmd), row.join(" "), {mark:">_", color:"gris"});
     }));
   }
   function erreurCatalogue(e){
@@ -759,7 +815,8 @@ Rends le fichier HTML complet.`;
     let i = 0;
     gr.innerHTML = groups.length ? groups.map(([h,list])=>`<h4>${h}</h4>`+list.map(e=>`
       <button class="gr-item${e.kind==="commande"?" cmd":""}${i===0?" act":""}" data-gi="${i++}">
-        <span class="t">${esc(e.title)}</span><span class="s">${esc(e.sub)}</span></button>`).join("")).join("")
+        ${pastille(e.c||{mark:"·"},"moyenne")}<span class="txt"><span class="t">${esc(e.title)}</span><span class="s">${esc(e.sub)}</span></span></button>`).join("")).join("")
+        + `<p class="aide">${L("↑ ↓ pour choisir · Entrée pour ouvrir · Échap pour fermer","↑ ↓ to choose · Enter to open · Esc to close")}</p>`
       : `<p class="empty">${L("Aucun résultat pour","No result for")} « ${esc(gs.value.trim())} ».</p>`;
     gr.hidden = false;
   }
@@ -839,5 +896,5 @@ Rends le fichier HTML complet.`;
   chargerCatalogue()
     .then(rubs=>{ MENU = rubs; indexer(rubs); })
     .catch(erreurCatalogue)
-    .finally(()=>{ if(!PAGE) renderHome(); renderSee(); promptAdd(); route(); if(gs.value.trim()) search(); });
+    .finally(()=>{ if(!PAGE) renderHome(); renderSee(); promptAdd(); mettreEnPage(); route(); if(gs.value.trim()) search(); });
 })();
